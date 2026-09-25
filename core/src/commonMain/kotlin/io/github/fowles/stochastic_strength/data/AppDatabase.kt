@@ -14,6 +14,7 @@ import io.github.fowles.stochastic_strength.data.dao.ExerciseHurtStateDao
 import io.github.fowles.stochastic_strength.data.dao.KnownLocationDao
 import io.github.fowles.stochastic_strength.data.dao.LocationExcludedExerciseDao
 import io.github.fowles.stochastic_strength.data.dao.SavedWorkoutDao
+import io.github.fowles.stochastic_strength.data.dao.SessionPlanDao
 import io.github.fowles.stochastic_strength.data.dao.UserProfileDao
 import io.github.fowles.stochastic_strength.data.dao.WorkoutSessionDao
 import io.github.fowles.stochastic_strength.data.dao.WorkoutSetDao
@@ -24,6 +25,8 @@ import io.github.fowles.stochastic_strength.data.model.KnownLocation
 import io.github.fowles.stochastic_strength.data.model.LocationExcludedExercise
 import io.github.fowles.stochastic_strength.data.model.SavedWorkout
 import io.github.fowles.stochastic_strength.data.model.SavedWorkoutExercise
+import io.github.fowles.stochastic_strength.data.model.SessionPlan
+import io.github.fowles.stochastic_strength.data.model.SessionPlanRow
 import io.github.fowles.stochastic_strength.data.model.UserProfile
 import io.github.fowles.stochastic_strength.data.model.WorkoutSession
 import io.github.fowles.stochastic_strength.data.model.WorkoutSet
@@ -40,8 +43,10 @@ import io.github.fowles.stochastic_strength.data.model.WorkoutSet
         ExerciseHurtState::class,
         SavedWorkout::class,
         SavedWorkoutExercise::class,
+        SessionPlan::class,
+        SessionPlanRow::class,
     ],
-    version = 21,
+    version = 22,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -56,6 +61,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun baselineOverrideDao(): BaselineOverrideDao
     abstract fun exerciseHurtStateDao(): ExerciseHurtStateDao
     abstract fun savedWorkoutDao(): SavedWorkoutDao
+    abstract fun sessionPlanDao(): SessionPlanDao
 
     companion object {
         private val MIGRATION_2_3 = object : Migration(2, 3) {
@@ -396,6 +402,25 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        internal val MIGRATION_21_22 = object : Migration(21, 22) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `session_plan` (`sessionId` INTEGER NOT NULL, " +
+                        "`sessionReps` INTEGER NOT NULL, `rejectedIds` TEXT NOT NULL, PRIMARY KEY(`sessionId`))"
+                )
+                connection.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `session_plan_row` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`sessionId` INTEGER NOT NULL, `position` INTEGER NOT NULL, `exerciseId` INTEGER NOT NULL, " +
+                        "`sets` INTEGER NOT NULL, `circuitId` INTEGER, `sessionReps` INTEGER NOT NULL, " +
+                        "`sessionWeight` REAL NOT NULL, `repsPinned` INTEGER NOT NULL, `weightPinned` INTEGER NOT NULL, " +
+                        "`explicit` INTEGER NOT NULL, `ended` INTEGER NOT NULL)"
+                )
+                connection.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_session_plan_row_sessionId` ON `session_plan_row` (`sessionId`)"
+                )
+            }
+        }
+
         const val NAME = "stochastic_strength.db"
 
         /** Every migration, in order. The one list both the app's builder and the migration tests use. */
@@ -404,7 +429,7 @@ abstract class AppDatabase : RoomDatabase() {
             MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10,
             MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14,
             MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18,
-            MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21,
+            MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22,
         )
     }
 }

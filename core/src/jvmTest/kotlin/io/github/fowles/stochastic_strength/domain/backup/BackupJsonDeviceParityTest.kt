@@ -114,7 +114,7 @@ class BackupJsonDeviceParityTest {
 
     @Test
     fun parse_rejectsVersionsOutsideTheWindow() {
-        for (v in listOf(19, 22)) {
+        for (v in listOf(19, 23)) {
             val ex = assertThrows(BackupFormatException::class.java) {
                 BackupJsonParser.parse("""{"format":"stochastic-strength-backup","dbVersion":$v,"tables":{}}""")
             }

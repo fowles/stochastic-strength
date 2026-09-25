@@ -24,6 +24,6 @@ class MigrationChainTest {
 
     private companion object {
         /** Keep equal to `@Database(version = …)`; bumped with every schema change. */
-        const val CURRENT_VERSION = 21
+        const val CURRENT_VERSION = 22
     }
 }

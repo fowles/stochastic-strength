@@ -11,6 +11,8 @@ import io.github.fowles.stochastic_strength.data.model.MuscleGroup
 import io.github.fowles.stochastic_strength.data.model.MuscleGroupStrength
 import io.github.fowles.stochastic_strength.data.model.SavedWorkout
 import io.github.fowles.stochastic_strength.data.model.SavedWorkoutExercise
+import io.github.fowles.stochastic_strength.data.model.SessionPlan
+import io.github.fowles.stochastic_strength.data.model.SessionPlanRow
 import io.github.fowles.stochastic_strength.data.model.Sex
 import io.github.fowles.stochastic_strength.data.model.StrengthLevel
 import io.github.fowles.stochastic_strength.data.model.UserProfile
@@ -27,8 +29,10 @@ import io.github.fowles.stochastic_strength.domain.history.HighlightConfig
 import io.github.fowles.stochastic_strength.domain.history.HighlightKind
 import io.github.fowles.stochastic_strength.domain.history.HighlightSeries
 import io.github.fowles.stochastic_strength.domain.history.HistoryHighlight
+import io.github.fowles.stochastic_strength.domain.model.SavedSessionPlan
 import io.github.fowles.stochastic_strength.domain.model.SavedWorkoutDetail
 import io.github.fowles.stochastic_strength.domain.model.SavedWorkoutEntry
+import io.github.fowles.stochastic_strength.domain.model.SessionPlanSnapshot
 import io.github.fowles.stochastic_strength.domain.progression.CrossTuningRow
 import io.github.fowles.stochastic_strength.domain.progression.ExerciseProgressionData
 import io.github.fowles.stochastic_strength.domain.progression.ExerciseProgressionSeriesBuilder
@@ -472,8 +476,68 @@ class WorkoutRepository(
         db.transaction {
             db.workoutSetDao().deleteAllForSession(sessionId)
             db.workoutSessionDao().deleteById(sessionId)
+            deleteSessionPlan(sessionId)
         }
         replayDerivedState()
+    }
+
+    /**
+     * Stores [snapshot] as its session's live plan, replacing the previous one. Skipped once the session
+     * is finished or gone: the controller's writer can land after `closeSession`/`deleteSession`, and a
+     * finished or discarded workout must never come back as a resumable one.
+     */
+    suspend fun saveSessionPlan(snapshot: SessionPlanSnapshot) = db.transaction {
+        val session = db.workoutSessionDao().getById(snapshot.sessionId)
+        if (session == null || session.endTime != null) return@transaction
+        val dao = db.sessionPlanDao()
+        dao.upsertPlan(SessionPlan(
+            sessionId = snapshot.sessionId,
+            sessionReps = snapshot.plan.sessionReps,
+            rejectedIds = snapshot.plan.sessionRejectedIds.sorted().joinToString(","),
+        ))
+        dao.deleteRows(snapshot.sessionId)
+        dao.insertRows(snapshot.plan.exercises.mapIndexed { i, pe ->
+            SessionPlanRow(
+                sessionId = snapshot.sessionId,
+                position = i,
+                exerciseId = pe.exercise.id,
+                sets = pe.sets,
+                circuitId = pe.circuitId,
+                sessionReps = pe.sessionReps,
+                sessionWeight = pe.sessionWeight,
+                repsPinned = pe.repsPinned,
+                weightPinned = pe.weightPinned,
+                explicit = pe.exercise.id in snapshot.explicitIds,
+                ended = (snapshot.done[pe.exercise.id] ?: 0) >= pe.sets,
+            )
+        })
+    }
+
+    /** The live plan [saveSessionPlan] stored for [sessionId], or null when there is none to resume. */
+    suspend fun loadSessionPlan(sessionId: Long): SavedSessionPlan? {
+        val session = db.workoutSessionDao().getById(sessionId) ?: return null
+        val plan = db.sessionPlanDao().getPlan(sessionId) ?: return null
+        val rows = db.sessionPlanDao().getRows(sessionId)
+        return SavedSessionPlan(
+            session = session,
+            sessionReps = plan.sessionReps,
+            rejectedIds = plan.rejectedIds.split(',').filter { it.isNotEmpty() }.map { it.toLong() }.toSet(),
+            rows = rows,
+            exercisesById = db.exerciseDao().getByIds(rows.map { it.exerciseId }).associateBy { it.id },
+            // Unfiltered, like closeOrphanedSessions: every logged row counts toward position.
+            loggedSets = db.workoutSetDao().getAllSetsForSessions(listOf(sessionId)),
+        )
+    }
+
+    /** Finishes [sessionId] at [endTime]; its live plan is no longer needed. */
+    suspend fun closeSession(sessionId: Long, endTime: Long) = db.transaction {
+        db.workoutSessionDao().updateEndTime(sessionId, endTime)
+        deleteSessionPlan(sessionId)
+    }
+
+    private suspend fun deleteSessionPlan(sessionId: Long) {
+        db.sessionPlanDao().deleteRows(sessionId)
+        db.sessionPlanDao().deletePlan(sessionId)
     }
 
     /**
