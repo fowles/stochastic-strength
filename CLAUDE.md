@@ -260,8 +260,8 @@ Loading → PlanPreview → ActiveSet ⇄ Resting → Done
   of the stored row, and saves back onto the id it already wrote (or it would insert a duplicate).
   **Android only**: Compose Multiplatform persists neither the `SavedStateHandle` nor the back
   stack across process death on iOS, so a killed-and-relaunched iOS session reopens at Home with
-  the edit lost (the workout session itself still resumes — that's DB-backed); see
-  `CLAUDE_TODO.md`.
+  the edit lost (the workout session itself still resumes — that's DB-backed). Accepted as-is
+  (2026-09-25): iOS users expect a killed app to start fresh.
 - `workout_sets.circuitId` records a finished session's structure (summary, Strava description,
   save-as-workout); `setNumber` stays per-exercise and dense.
 - **Starting a workout follows a routine when one is evident**, otherwise it is random.

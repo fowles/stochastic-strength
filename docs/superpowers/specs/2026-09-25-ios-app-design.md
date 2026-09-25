@@ -283,7 +283,7 @@ moving the workout controller into the container.
    confirm. **Not met:** the saved-workout editor's unsaved edits do not survive a terminate —
    the relaunch opens at Home. Compose Multiplatform on iOS does not persist `SavedStateHandle`
    (or the back stack) across process death, so the Android process-death restore has no iOS
-   counterpart yet; tracked in `CLAUDE_TODO.md`, not fixed in 3a.
+   counterpart. **Accepted by the user (2026-09-25)**: not fixed; iOS users expect a killed app to start fresh.
 8. **`IosApp.start`'s `runBlocking { c.start() }` may never switch to `Dispatchers.Main` inside the
    blocking section** — the calling thread *is* the main thread at app launch, so a hop back onto
    it from inside `runBlocking` deadlocks (and trips the launch watchdog on device). 3b's reconcile
