@@ -2,6 +2,7 @@ package io.github.fowles.stochastic_strength
 
 import android.app.Application
 import io.github.fowles.stochastic_strength.data.AppDatabase
+import io.github.fowles.stochastic_strength.data.buildAppDatabase
 import io.github.fowles.stochastic_strength.data.seed.ExerciseLibrary
 import io.github.fowles.stochastic_strength.domain.DerivedStateBackfill
 import io.github.fowles.stochastic_strength.domain.derived.DerivedStateStore
@@ -24,7 +25,7 @@ import kotlinx.coroutines.runBlocking
 
 class StochasticStrengthApp : Application() {
     val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    val database: AppDatabase get() = AppDatabase.getInstance(this)
+    val database: AppDatabase by lazy { buildAppDatabase(this) }
     val workoutSessionBus = WorkoutSessionBus()
     val stravaExporter: StravaExporter by lazy {
         StravaExporter(

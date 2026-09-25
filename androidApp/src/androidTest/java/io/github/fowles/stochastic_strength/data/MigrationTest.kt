@@ -3,6 +3,7 @@ package io.github.fowles.stochastic_strength.data
 import androidx.room.Room
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
+import androidx.sqlite.driver.SupportSQLiteConnection
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.fowles.stochastic_strength.data.model.Sex
@@ -138,18 +139,7 @@ class MigrationTest {
         // Run the migrations and open at the current entity version (register every step so Room
         // can walk up from v9).
         val db = Room.databaseBuilder(context, AppDatabase::class.java, dbName)
-            .addMigrations(
-                AppDatabase.MIGRATION_9_10,
-                AppDatabase.MIGRATION_10_11,
-                AppDatabase.MIGRATION_11_12,
-                AppDatabase.MIGRATION_12_13,
-                AppDatabase.MIGRATION_13_14,
-                AppDatabase.MIGRATION_14_15,
-                AppDatabase.MIGRATION_15_16,
-                AppDatabase.MIGRATION_16_17,
-                AppDatabase.MIGRATION_17_18, AppDatabase.MIGRATION_18_19, AppDatabase.MIGRATION_19_20,
-                AppDatabase.MIGRATION_20_21,
-            )
+            .addMigrations(*AppDatabase.ALL_MIGRATIONS)
             .allowMainThreadQueries()
             .build()
 
@@ -253,7 +243,7 @@ class MigrationTest {
 
         // Walk all migrations forward to the current entity version.
         val db = Room.databaseBuilder(context, AppDatabase::class.java, dbName10)
-            .addMigrations(AppDatabase.MIGRATION_10_11, AppDatabase.MIGRATION_11_12, AppDatabase.MIGRATION_12_13, AppDatabase.MIGRATION_13_14, AppDatabase.MIGRATION_14_15, AppDatabase.MIGRATION_15_16, AppDatabase.MIGRATION_16_17, AppDatabase.MIGRATION_17_18, AppDatabase.MIGRATION_18_19, AppDatabase.MIGRATION_19_20, AppDatabase.MIGRATION_20_21)
+            .addMigrations(*AppDatabase.ALL_MIGRATIONS)
             .allowMainThreadQueries()
             .build()
 
@@ -356,7 +346,7 @@ class MigrationTest {
         )
         // Touch the DB to trigger onCreate, then run the migration directly.
         val db = helper11.writableDatabase
-        AppDatabase.MIGRATION_11_12.migrate(db)
+        AppDatabase.MIGRATION_11_12.migrate(SupportSQLiteConnection(db))
         return db
     }
 
@@ -508,7 +498,7 @@ class MigrationTest {
 
         // Open through Room so MIGRATION_14_15 fires.
         val db = Room.databaseBuilder(context, AppDatabase::class.java, dbName14)
-            .addMigrations(AppDatabase.MIGRATION_14_15, AppDatabase.MIGRATION_15_16, AppDatabase.MIGRATION_16_17, AppDatabase.MIGRATION_17_18, AppDatabase.MIGRATION_18_19, AppDatabase.MIGRATION_19_20, AppDatabase.MIGRATION_20_21)
+            .addMigrations(*AppDatabase.ALL_MIGRATIONS)
             .build()
         try {
             runBlocking {
@@ -612,7 +602,7 @@ class MigrationTest {
         helper.close()
 
         val db = Room.databaseBuilder(context, AppDatabase::class.java, dbName11)
-            .addMigrations(AppDatabase.MIGRATION_11_12, AppDatabase.MIGRATION_12_13, AppDatabase.MIGRATION_13_14, AppDatabase.MIGRATION_14_15, AppDatabase.MIGRATION_15_16, AppDatabase.MIGRATION_16_17, AppDatabase.MIGRATION_17_18, AppDatabase.MIGRATION_18_19, AppDatabase.MIGRATION_19_20, AppDatabase.MIGRATION_20_21)
+            .addMigrations(*AppDatabase.ALL_MIGRATIONS)
             .allowMainThreadQueries()
             .build()
 
@@ -656,7 +646,7 @@ class MigrationTest {
         )
         helper.writableDatabase.close()
         val db = Room.databaseBuilder(context, AppDatabase::class.java, dbName17)
-            .addMigrations(AppDatabase.MIGRATION_17_18, AppDatabase.MIGRATION_18_19, AppDatabase.MIGRATION_19_20, AppDatabase.MIGRATION_20_21)
+            .addMigrations(*AppDatabase.ALL_MIGRATIONS)
             .allowMainThreadQueries()
             .build()
         try {
@@ -713,7 +703,7 @@ class MigrationTest {
         helper.writableDatabase.close()
 
         val db = Room.databaseBuilder(context, AppDatabase::class.java, dbName18)
-            .addMigrations(AppDatabase.MIGRATION_18_19, AppDatabase.MIGRATION_19_20, AppDatabase.MIGRATION_20_21)
+            .addMigrations(*AppDatabase.ALL_MIGRATIONS)
             .build()
         db.openHelper.writableDatabase.use { raw ->
             raw.query("SELECT name FROM sqlite_master WHERE type='table' AND name='exercise_strength_override'").use {

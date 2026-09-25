@@ -1,6 +1,5 @@
 package io.github.fowles.stochastic_strength.domain
 
-import androidx.room.withTransaction
 import io.github.fowles.stochastic_strength.data.AppDatabase
 import io.github.fowles.stochastic_strength.data.model.BaselineChangeReason
 import io.github.fowles.stochastic_strength.data.model.BaselineHistory
@@ -18,6 +17,7 @@ import io.github.fowles.stochastic_strength.data.model.UserProfile
 import io.github.fowles.stochastic_strength.data.model.WeightUnit
 import io.github.fowles.stochastic_strength.data.model.WorkoutSession
 import io.github.fowles.stochastic_strength.data.model.WorkoutSet
+import io.github.fowles.stochastic_strength.data.transaction
 import io.github.fowles.stochastic_strength.domain.belief.BeliefConfig
 import io.github.fowles.stochastic_strength.domain.belief.BeliefPooling
 import io.github.fowles.stochastic_strength.domain.belief.BeliefPrescriber
@@ -229,9 +229,9 @@ class WorkoutRepository(
      * becomes its latest set's `completedAt` (falling back to `startTime` if none have one) so its
      * sets flow into the next replay.
      */
-    suspend fun closeOrphanedSessions() = db.withTransaction {
+    suspend fun closeOrphanedSessions() = db.transaction {
         val orphans = db.workoutSessionDao().getOpenSessions()
-        if (orphans.isEmpty()) return@withTransaction
+        if (orphans.isEmpty()) return@transaction
         // Unfiltered: a session whose only set row has no completedAt (e.g. round-tripped
         // verbatim by backup import) still has a set row and must not be deleted as empty.
         val setsBySession = db.workoutSetDao().getAllSetsForSessions(orphans.map { it.id }).groupBy { it.sessionId }
@@ -301,7 +301,7 @@ class WorkoutRepository(
 
     suspend fun updateLocation(location: KnownLocation) = db.knownLocationDao().update(location)
 
-    suspend fun deleteLocation(locationId: Long) = db.withTransaction {
+    suspend fun deleteLocation(locationId: Long) = db.transaction {
         db.locationExcludedExerciseDao().deleteAllForLocation(locationId)
         db.knownLocationDao().deleteById(locationId)
     }
@@ -312,7 +312,7 @@ class WorkoutRepository(
     suspend fun excludeExercise(locationId: Long, exerciseId: Long) =
         db.locationExcludedExerciseDao().insert(LocationExcludedExercise(locationId, exerciseId))
 
-    suspend fun setExcludedExercises(locationId: Long, exerciseIds: Set<Long>) = db.withTransaction {
+    suspend fun setExcludedExercises(locationId: Long, exerciseIds: Set<Long>) = db.transaction {
         db.locationExcludedExerciseDao().deleteAllForLocation(locationId)
         db.locationExcludedExerciseDao().insertAll(exerciseIds.map { LocationExcludedExercise(locationId, it) })
     }
@@ -380,7 +380,7 @@ class WorkoutRepository(
         )
 
     /** Inserts (id == null) or fully replaces (id != null) a saved workout in one transaction. */
-    suspend fun saveWorkout(id: Long?, name: String, entries: List<SavedWorkoutEntry>): Long = db.withTransaction {
+    suspend fun saveWorkout(id: Long?, name: String, entries: List<SavedWorkoutEntry>): Long = db.transaction {
         val dao = db.savedWorkoutDao()
         val workoutId = if (id == null) {
             dao.insert(SavedWorkout(name = name, createdAt = currentNowMs()))
@@ -400,7 +400,7 @@ class WorkoutRepository(
         workoutId
     }
 
-    suspend fun deleteSavedWorkout(id: Long) = db.withTransaction {
+    suspend fun deleteSavedWorkout(id: Long) = db.transaction {
         db.savedWorkoutDao().deleteExerciseRows(id)
         db.savedWorkoutDao().deleteById(id)
     }
@@ -469,7 +469,7 @@ class WorkoutRepository(
 
     /** Removes the session and its sets, then replays so derived state forgets them too. */
     suspend fun deleteSession(sessionId: Long) {
-        db.withTransaction {
+        db.transaction {
             db.workoutSetDao().deleteAllForSession(sessionId)
             db.workoutSessionDao().deleteById(sessionId)
         }

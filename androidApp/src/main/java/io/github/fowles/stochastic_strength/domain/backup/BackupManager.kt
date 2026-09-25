@@ -1,7 +1,7 @@
 package io.github.fowles.stochastic_strength.domain.backup
 
-import androidx.room.withTransaction
 import io.github.fowles.stochastic_strength.data.AppDatabase
+import io.github.fowles.stochastic_strength.data.transaction
 import io.github.fowles.stochastic_strength.domain.CircuitStructure
 import io.github.fowles.stochastic_strength.domain.WorkoutRepository
 import io.github.fowles.stochastic_strength.util.nowMs
@@ -19,7 +19,7 @@ class BackupManager(
     private val repository: WorkoutRepository,
 ) {
     /** Reads all input tables in a single transaction so the snapshot is internally consistent. */
-    suspend fun export(): WorkoutBackup = db.withTransaction {
+    suspend fun export(): WorkoutBackup = db.transaction {
         WorkoutBackup(
             formatVersion = WorkoutBackup.FORMAT_VERSION,
             dbVersion = WorkoutBackup.DB_VERSION,
@@ -39,7 +39,7 @@ class BackupManager(
 
     /** Wipes all input tables and reloads the backup verbatim (ids preserved), then replays. */
     suspend fun importDestructive(backup: WorkoutBackup) {
-        db.withTransaction {
+        db.transaction {
             db.workoutSetDao().deleteAll()
             db.workoutSessionDao().deleteAll()
             db.exerciseHurtStateDao().deleteAll()
@@ -78,7 +78,7 @@ class BackupManager(
         var sessionsAdded = 0
         var savedWorkoutsAdded = 0
 
-        db.withTransaction {
+        db.transaction {
             // name -> local exercise id
             val exerciseByName = db.exerciseDao().getAll().associate { it.name to it.id }.toMutableMap()
             val backupExerciseById = backup.exercises.associateBy { it.id }
