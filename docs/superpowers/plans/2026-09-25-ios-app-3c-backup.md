@@ -33,6 +33,7 @@ The rest of this plan relies on these facts. They were read from `filekit-dialog
 | R7 | Same-name export: the exporter may ask Replace / Keep Both, or save `stochastic-strength-backup 2.json`. | Observed and recorded, not failed. Either is acceptable. |
 | R8 | Large files: `readString` loads the whole file, and `BackupJsonParser.parse` runs on `viewModelScope` (Main). | Accepted: identical on Android, and backups are small (hundreds of KB). No change. |
 | R9 | Cancel: dismissing either picker must return `null` (no snackbar, no crash). | Simulator check (Task 3 Step 5). |
+| R10 | A backup written by the Android app (the real phone-switch case) doesn't import on iOS. Same `BackupJsonBuilder`, so unlikely, but only a real Android file proves it. | Task 3 Step 5a: export on the emulator, `adb pull`, add to the Simulator's Files, Replace all + Add, then restore. |
 
 ## Global Constraints
 
@@ -52,7 +53,7 @@ The rest of this plan relies on these facts. They were read from `filekit-dialog
 - Files in "On My iPhone" are on the host under the Simulator's `group.com.apple.FileProvider.LocalStorage` app group. List them with:
   `find "$(xcrun simctl get_app_container booted com.apple.DocumentsApp groups | awk '/FileProvider.LocalStorage/ {print $2}')" -name 'stochastic-strength-backup*.json' -exec ls -l {} \;`
   If that `awk` prints nothing, use `find ~/Library/Developer/CoreSimulator/Devices/$(xcrun simctl list devices booted -j | jq -r '.devices[][] | select(.state=="Booted") | .udid')/data/Containers/Shared/AppGroup -path '*File Provider Storage*' -name 'stochastic-strength-backup*.json'`.
-  Read-only: never edit or delete these files from the host.
+  Read-only: never edit or delete these files from the host. The one exception is Task 3 Step 5a adding a new `stochastic-strength-backup-android.json`.
 
 ## File Structure
 
@@ -273,6 +274,14 @@ cp "$F" "<your scratchpad dir>/restore-point.json"
 - [ ] **Step 5: Additive import and idempotence.** Delete the newest session again. ⋮ → Import history → the same file → **Add**. Expected snackbar: "Imported 1 sessions (0 new exercises, 0 sets skipped, 0 saved workouts)." History matches Step 2 again. Repeat Import → Add with the same file: expected "Imported 0 sessions (…)", and History is unchanged.
   Cancel paths (R9): open Export and dismiss the sheet (Cancel), then open Import and dismiss the picker. Expected: no snackbar, no crash, History unchanged.
 
+- [ ] **Step 5a: Import a backup exported by the Android app (the phone-switch case; user-requested 2026-09-25).**
+  1. Android side, on the running emulator (`adb devices` must list one; if none, start the AVD from `emulator -list-avds` in the background and wait for `adb wait-for-device` + `sys.boot_completed`). Build and install over the existing install: `./gradlew :androidApp:installDebug` (**never** `adb uninstall`, `pm clear` or a wipe; the emulator's data is treated as a user's too). Launch with `adb shell monkey -p io.github.fowles.stochastic_strength -c android.intent.category.LAUNCHER 1`. Drive the UI with `adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml <scratchpad>` to find bounds, `adb shell input tap X Y` to tap, and `adb exec-out screencap -p > <scratchpad>/a-N.png` to check. Home → History (if History is empty, log one short workout and Save first) → ⋮ → **Export history** → in the system save dialog pick **Downloads** → Save. Expected snackbar "History exported.".
+  2. `adb shell ls -l /sdcard/Download/ | grep stochastic-strength-backup`, then `adb pull` the newest one to `<scratchpad>/android-backup.json`. `jq '{format, formatVersion, dbVersion, sessions: (.tables.workoutSessions | length), sets: (.tables.workoutSets | length)}'` on it: `dbVersion` 22, `sessions` > 0. Record the counts and the newest session's `startTime`.
+  3. Put it in the iOS Simulator's Files, as `stochastic-strength-backup-android.json` (a new name, so it never touches the restore point): copy it into the "On My iPhone" directory found by the Global Constraints `find` (the directory holding `stochastic-strength-backup.json`). Adding a new file there is the one sanctioned host write; never modify or delete existing files. If Files doesn't show it (check in the picker), fall back to asking the user in chat to drag `<scratchpad>/android-backup.json` onto the Simulator window and save it to On My iPhone.
+  4. iOS: History ⋮ → Import history → `stochastic-strength-backup-android.json` → **Replace all** (a new phone restoring the old one). Expected snackbar **"History replaced."**; History's session count equals the Android file's `sessions`; the newest session's date matches its `startTime`; an exercise chart from that history renders. Then Import → the same file → **Add**: expected "Imported 0 sessions (…)".
+  5. Restore: Import → the Step 3 restore point `stochastic-strength-backup.json` → **Replace all**. History matches Step 2 again. (Step 6 confirms.)
+  - Any "Import failed: …" here that Steps 4–5 didn't show is a cross-platform format bug: capture the message and the log stream, stop, and use superpowers:systematic-debugging (fix in `:core` `domain/backup/`, with a regression test in `IosBackupRoundTripTest` built from the offending JSON shape, never from the user's file).
+
 - [ ] **Step 6: End state.** History matches Step 2 (count and newest session). If it doesn't, Import → **Replace all** from the restore-point file restores it. Record that you did.
 
 - [ ] **Step 7: If any branch fired**, run the full Global Constraints gates, including the compose-report diff for `HistoryScreen.kt`, then redo Steps 3–6 from the start on the fixed build (built and launched as in Step 1, no uninstall). Then commit the branch's files only:
@@ -467,7 +476,8 @@ Redo Step 4; also pick a non-JSON file once (any file in the picker, e.g. a scre
     must be re-run on hardware.
 27. **3c backup Simulator pass (iPhone 17, iOS 26.5), <date>.** <From the Task 3 report: About
     version; export (snackbar, host file size, `jq` counts); same-name re-export behaviour (R7);
-    destructive import; additive import + idempotent re-import; cancel paths; end state equal to the
+    destructive import; additive import + idempotent re-import; cancel paths; Android-exported backup
+    imported on iOS (Replace all: counts match the Android file; Add again: 0 new); end state equal to the
     restore point; any manual taps the user made (R6), and which branch fired, if any.>
 ```
 
