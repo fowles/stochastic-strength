@@ -39,6 +39,6 @@ targets:
       - name: Build Kotlin framework
         basedOnDependencyAnalysis: false
         script: |
-          export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+          export JAVA_HOME="${JAVA_HOME:-/Applications/Android Studio.app/Contents/jbr/Contents/Home}"
           cd "$SRCROOT/.."
           ./gradlew :ui:embedAndSignAppleFrameworkForXcode
