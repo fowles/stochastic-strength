@@ -1,7 +1,5 @@
 package io.github.fowles.stochastic_strength.ui.about
 
-import android.content.Intent
-import androidx.core.net.toUri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -18,7 +16,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import io.github.fowles.stochastic_strength.BuildConfig
 import io.github.fowles.stochastic_strength.ui.components.BackTopAppBar
@@ -28,7 +26,7 @@ private const val GITHUB_URL = "https://github.com/fowles/stochastic-strength"
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
-    val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
     Scaffold(
         topBar = { BackTopAppBar(title = "About", onBack = onBack) },
         bottomBar = {
@@ -39,9 +37,7 @@ fun AboutScreen(onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 OutlinedButton(
-                    onClick = {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, GITHUB_URL.toUri()))
-                    },
+                    onClick = { uriHandler.openUri(GITHUB_URL) },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text("View on GitHub")

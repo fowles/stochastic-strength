@@ -1,8 +1,5 @@
 package io.github.fowles.stochastic_strength.ui
 
-import android.content.Intent
-import android.net.Uri
-import androidx.core.net.toUri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,17 +17,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 
 @Composable
 fun YoutubeFormCard(exerciseName: String, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
     Card(
         onClick = {
-            val query = Uri.encode("$exerciseName proper form tutorial")
-            val intent = Intent(Intent.ACTION_VIEW, "https://www.youtube.com/results?search_query=$query".toUri())
-            context.startActivity(intent)
+            val query = encodeQuery("$exerciseName proper form tutorial")
+            uriHandler.openUri("https://www.youtube.com/results?search_query=$query")
         },
         colors = CardDefaults.cardColors(containerColor = Color(0xFFCC0000)),
         modifier = modifier.fillMaxWidth(),
@@ -55,5 +51,15 @@ fun YoutubeFormCard(exerciseName: String, modifier: Modifier = Modifier) {
                 color = Color.White,
             )
         }
+    }
+}
+
+// What android.net.Uri.encode did: ASCII letters, digits and _-!.~'()* pass through; every other
+// byte of the UTF-8 encoding is %-encoded.
+internal fun encodeQuery(s: String): String = buildString {
+    for (b in s.encodeToByteArray()) {
+        val c = b.toInt().toChar()
+        if (c.isLetterOrDigit() && c.code < 128 || c in "_-!.~'()*") append(c)
+        else append('%').append((b.toInt() and 0xFF).toString(16).uppercase().padStart(2, '0'))
     }
 }

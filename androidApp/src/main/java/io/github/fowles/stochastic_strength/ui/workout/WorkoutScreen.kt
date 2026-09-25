@@ -1,7 +1,6 @@
 package io.github.fowles.stochastic_strength.ui.workout
 
 import android.Manifest
-import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -31,8 +30,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -58,6 +57,7 @@ fun WorkoutScreen(
     val doneHighlight by viewModel.doneHighlight.collectAsStateWithLifecycle()
     val stravaState by viewModel.stravaState.collectAsStateWithLifecycle()
     val activity = LocalActivity.current
+    val uriHandler = LocalUriHandler.current
 
     BackHandler(enabled = state is WorkoutState.ActiveSet || state is WorkoutState.Resting) {
         activity?.moveTaskToBack(true)
@@ -89,7 +89,7 @@ fun WorkoutScreen(
     LaunchedEffect(stravaState) {
         when (val s = stravaState) {
             is StravaExportState.NeedsAuth -> {
-                activity?.startActivity(Intent(Intent.ACTION_VIEW, s.authUrl.toUri()))
+                uriHandler.openUri(s.authUrl)
                 viewModel.onStravaAuthUrlLaunched()
             }
             is StravaExportState.Error -> viewModel.onStravaMessageShown()
