@@ -17,11 +17,10 @@ class AndroidStravaNotifier(private val context: Context) : StravaNotifier {
     private val notificationManager =
         context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-    init {
-        notificationManager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Strava Export", NotificationManager.IMPORTANCE_LOW)
-                .apply { description = "Notifications for Strava workout exports" }
-        )
+    private val channel by lazy {
+        NotificationChannel(CHANNEL_ID, "Strava Export", NotificationManager.IMPORTANCE_LOW)
+            .apply { description = "Notifications for Strava workout exports" }
+            .also { notificationManager.createNotificationChannel(it) }
     }
 
     override fun uploadResult(success: Boolean, error: String?) {
@@ -35,7 +34,7 @@ class AndroidStravaNotifier(private val context: Context) : StravaNotifier {
         if (ActivityCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
             != PackageManager.PERMISSION_GRANTED
         ) return
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val notification = NotificationCompat.Builder(context, channel.id)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle(title)
             .setContentText(text)
