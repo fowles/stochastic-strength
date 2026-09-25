@@ -1,17 +1,5 @@
 package io.github.fowles.stochastic_strength.domain.strava
 
-import android.Manifest
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.content.Context
-import android.content.pm.PackageManager
-import android.os.Handler
-import android.os.Looper
-import android.widget.Toast
-import androidx.core.app.ActivityCompat
-import androidx.core.app.NotificationCompat
-import io.github.fowles.stochastic_strength.BuildConfig
-import io.github.fowles.stochastic_strength.R
 import io.github.fowles.stochastic_strength.data.AppDatabase
 import io.github.fowles.stochastic_strength.data.model.Exercise
 import io.github.fowles.stochastic_strength.data.model.SetFeedback
@@ -22,6 +10,7 @@ import io.github.fowles.stochastic_strength.domain.WeightFormatter
 import io.github.fowles.stochastic_strength.domain.WeightFormatter.formatQuantity
 import io.github.fowles.stochastic_strength.domain.WorkoutRepository
 import io.github.fowles.stochastic_strength.util.nowMs
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.delay
 import kotlinx.io.IOException
 import kotlin.random.Random
@@ -31,12 +20,10 @@ class StravaExporter(
     private val tokenStore: StravaTokenStore,
     private val jsonBuilder: StravaJsonBuilder,
     private val workoutRepository: WorkoutRepository,
-    private val context: Context,
     private val apiClient: StravaApiClient,
+    private val credentials: StravaCredentials,
+    private val notifier: StravaNotifier,
 ) {
-    private val notificationManager =
-        context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-
     // Set by StravaCallbackActivity when the token exchange throws; read (and cleared)
     // by the controller on resume to tell a real auth failure from a plain user cancel.
     @Volatile
@@ -45,48 +32,11 @@ class StravaExporter(
     fun recordAuthError(message: String?) { lastAuthError = message }
     fun consumeAuthError(): String? = lastAuthError.also { lastAuthError = null }
 
-    init {
-        notificationManager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Strava Export", NotificationManager.IMPORTANCE_LOW)
-                .apply { description = "Notifications for Strava workout exports" }
-        )
-    }
+    fun notifyUploadResult(success: Boolean, error: String? = null) = notifier.uploadResult(success, error)
+    fun notifyExportCancelled() = notifier.exportCancelled()
+    fun notifyExportError(details: String?) = notifier.exportError(details)
 
-    fun notifyUploadResult(success: Boolean, error: String? = null) {
-        val (title, text) = if (success)
-            "Exported to Strava!" to "Your workout has been uploaded."
-        else
-            "Strava export failed" to (error ?: "Unknown error")
-        Handler(Looper.getMainLooper()).post {
-            Toast.makeText(context, title, Toast.LENGTH_SHORT).show()
-        }
-        if (ActivityCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
-            != PackageManager.PERMISSION_GRANTED
-        ) return
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle(title)
-            .setContentText(text)
-            .setAutoCancel(true)
-            .setTimeoutAfter(5_000)
-            .build()
-        notificationManager.notify(NOTIFICATION_ID, notification)
-    }
-    fun notifyExportCancelled() {
-        Handler(Looper.getMainLooper()).post {
-            Toast.makeText(context, "Strava Export Cancelled", Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    fun notifyExportError(details: String?) {
-        val text = if (details.isNullOrBlank()) "Strava Export Error"
-            else "Strava Export Error: $details"
-        Handler(Looper.getMainLooper()).post {
-            Toast.makeText(context, text, Toast.LENGTH_LONG).show()
-        }
-    }
-
-    fun getAuthUrl(): String = StravaApiClient.buildAuthUrl(BuildConfig.STRAVA_CLIENT_ID)
+    fun getAuthUrl(): String = StravaApiClient.buildAuthUrl(credentials.clientId)
 
     fun isAuthenticated(): Boolean = tokenStore.isAuthenticated()
 
@@ -94,8 +44,8 @@ class StravaExporter(
 
     suspend fun handleAuthCallback(code: String) {
         val tokens = apiClient.exchangeCode(
-            BuildConfig.STRAVA_CLIENT_ID,
-            BuildConfig.STRAVA_CLIENT_SECRET,
+            credentials.clientId,
+            credentials.clientSecret,
             code,
         )
         tokenStore.saveTokens(tokens.accessToken, tokens.refreshToken, tokens.expiresAt)
@@ -150,8 +100,8 @@ class StravaExporter(
             ?: throw IOException("Not authenticated with Strava")
         try {
             val tokens = apiClient.refreshToken(
-                BuildConfig.STRAVA_CLIENT_ID,
-                BuildConfig.STRAVA_CLIENT_SECRET,
+                credentials.clientId,
+                credentials.clientSecret,
                 refreshToken,
             )
             tokenStore.saveTokens(tokens.accessToken, tokens.refreshToken, tokens.expiresAt)
@@ -166,9 +116,6 @@ class StravaExporter(
         "${ADJECTIVES.random()} ${STRENGTHS.random()} ${WORKOUT_NOUNS.random()}"
 
     companion object {
-        private const val CHANNEL_ID = "strava_export"
-        private const val NOTIFICATION_ID = 1002
-
         /**
          * Pure builder for the Strava activity description: an optional inspirational
          * highlight at the top, then each exercise (in workout order — [sets] is grouped by

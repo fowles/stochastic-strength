@@ -8,10 +8,13 @@ import io.github.fowles.stochastic_strength.domain.derived.DerivedStateStore
 import io.github.fowles.stochastic_strength.domain.WorkoutRepository
 import io.github.fowles.stochastic_strength.domain.backup.BackupManager
 import io.github.fowles.stochastic_strength.domain.strava.StravaApiClient
+import io.github.fowles.stochastic_strength.domain.strava.StravaCredentials
 import io.github.fowles.stochastic_strength.domain.strava.StravaExporter
 import io.github.fowles.stochastic_strength.domain.strava.StravaJsonBuilder
 import io.github.fowles.stochastic_strength.domain.strava.StravaTokenStore
 import io.github.fowles.stochastic_strength.platform.AndroidLogger
+import io.github.fowles.stochastic_strength.platform.AndroidStravaNotifier
+import io.github.fowles.stochastic_strength.platform.TinkTokenVault
 import io.github.fowles.stochastic_strength.ui.workout.WorkoutSessionBus
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -26,11 +29,12 @@ class StochasticStrengthApp : Application() {
     val stravaExporter: StravaExporter by lazy {
         StravaExporter(
             db = database,
-            tokenStore = StravaTokenStore(this),
+            tokenStore = StravaTokenStore(TinkTokenVault(this)),
             jsonBuilder = StravaJsonBuilder(),
             workoutRepository = workoutRepository,
-            context = this,
             apiClient = StravaApiClient(StravaApiClient.defaultHttpClient(), AndroidLogger),
+            credentials = StravaCredentials(BuildConfig.STRAVA_CLIENT_ID, BuildConfig.STRAVA_CLIENT_SECRET),
+            notifier = AndroidStravaNotifier(this),
         )
     }
     val derivedStateStore = DerivedStateStore()
