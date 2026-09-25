@@ -8,12 +8,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavController
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavOptionsBuilder
-import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
+import androidx.navigation.toRoute
 import io.github.fowles.stochastic_strength.ui.about.AboutScreen
 import io.github.fowles.stochastic_strength.ui.debug.ExerciseCoefficientDetailScreen
 import io.github.fowles.stochastic_strength.ui.exercises.ExerciseDetailScreen
@@ -33,13 +33,13 @@ private fun NavController.popBackStackIfResumed() {
     popBackStack()
 }
 
-private fun NavController.navigateIfResumed(route: String) {
+private fun NavController.navigateIfResumed(route: Any) {
     val entry = currentBackStackEntry ?: return
     if (entry.lifecycle.currentState != Lifecycle.State.RESUMED) return
     navigate(route)
 }
 
-private fun NavController.navigateIfResumed(route: String, builder: NavOptionsBuilder.() -> Unit) {
+private fun NavController.navigateIfResumed(route: Any, builder: NavOptionsBuilder.() -> Unit) {
     val entry = currentBackStackEntry ?: return
     if (entry.lifecycle.currentState != Lifecycle.State.RESUMED) return
     navigate(route, builder)
@@ -57,119 +57,105 @@ fun AppNavigation(startInWorkout: Boolean = false) {
     LaunchedEffect(Unit) {
         if (startInWorkout && !resumeHandled) {
             resumeHandled = true
-            if (navController.currentDestination?.route != "workout") {
-                navController.navigate("workout")
+            if (navController.currentDestination?.hasRoute<Route.Workout>() != true) {
+                navController.navigate(Route.Workout)
             }
         }
     }
 
-    NavHost(navController = navController, startDestination = "home") {
-        composable("home") {
+    NavHost(navController = navController, startDestination = Route.Home) {
+        composable<Route.Home> {
             HomeScreen(
-                onStartWorkout = { navController.navigateIfResumed("workout") },
-                onHistory = { navController.navigateIfResumed("history") },
-                onExercises = { navController.navigateIfResumed("exercises") },
-                onWorkouts = { navController.navigateIfResumed("workouts") },
-                onLocations = { navController.navigateIfResumed("locations") },
-                onAbout = { navController.navigateIfResumed("about") },
+                onStartWorkout = { navController.navigateIfResumed(Route.Workout) },
+                onHistory = { navController.navigateIfResumed(Route.History) },
+                onExercises = { navController.navigateIfResumed(Route.Exercises) },
+                onWorkouts = { navController.navigateIfResumed(Route.Workouts) },
+                onLocations = { navController.navigateIfResumed(Route.Locations) },
+                onAbout = { navController.navigateIfResumed(Route.About) },
             )
         }
-        composable("about") {
+        composable<Route.About> {
             AboutScreen(
                 onBack = { navController.popBackStackIfResumed() },
             )
         }
-        composable(
-            route = "debug/coefficient/{exerciseId}",
-            arguments = listOf(navArgument("exerciseId") { type = NavType.LongType }),
-        ) { backStackEntry ->
-            val exerciseId = backStackEntry.arguments!!.getLong("exerciseId")
+        composable<Route.DebugCoefficient> { backStackEntry ->
+            val route = backStackEntry.toRoute<Route.DebugCoefficient>()
             ExerciseCoefficientDetailScreen(
-                exerciseId = exerciseId,
+                exerciseId = route.exerciseId,
                 onBack = { navController.popBackStackIfResumed() },
             )
         }
-        composable("history") {
+        composable<Route.History> {
             HistoryScreen(
-                onSessionTap = { sessionId -> navController.navigateIfResumed("summary/$sessionId") },
+                onSessionTap = { sessionId -> navController.navigateIfResumed(Route.Summary(sessionId)) },
                 onBack = { navController.popBackStackIfResumed() },
             )
         }
-        composable("workouts") {
+        composable<Route.Workouts> {
             SavedWorkoutsScreen(
-                onWorkoutTap = { id -> navController.navigateIfResumed("workout-edit/$id") },
+                onWorkoutTap = { id -> navController.navigateIfResumed(Route.WorkoutEdit(id)) },
                 onBack = { navController.popBackStackIfResumed() },
             )
         }
-        composable(
-            route = "workout-edit/{workoutId}",
-            arguments = listOf(navArgument("workoutId") { type = NavType.LongType }),
-        ) { backStackEntry ->
+        composable<Route.WorkoutEdit> { backStackEntry ->
+            val route = backStackEntry.toRoute<Route.WorkoutEdit>()
             SavedWorkoutEditScreen(
-                workoutId = backStackEntry.arguments!!.getLong("workoutId"),
+                workoutId = route.id,
                 onBack = { navController.popBackStackIfResumed() },
             )
         }
-        composable("locations") {
+        composable<Route.Locations> {
             LocationsScreen(
-                onLocationTap = { locationId -> navController.navigateIfResumed("location/$locationId") },
+                onLocationTap = { locationId -> navController.navigateIfResumed(Route.Location(locationId)) },
                 onBack = { navController.popBackStackIfResumed() },
             )
         }
-        composable(
-            route = "location/{locationId}",
-            arguments = listOf(navArgument("locationId") { type = NavType.LongType }),
-        ) { backStackEntry ->
-            val locationId = backStackEntry.arguments!!.getLong("locationId")
+        composable<Route.Location> { backStackEntry ->
+            val route = backStackEntry.toRoute<Route.Location>()
             LocationEditScreen(
-                locationId = locationId,
+                locationId = route.id,
                 onBack = { navController.popBackStackIfResumed() },
             )
         }
-        composable("exercises") {
+        composable<Route.Exercises> {
             ExercisesScreen(
-                onExerciseTap = { exerciseId -> navController.navigateIfResumed("exercise/$exerciseId") },
+                onExerciseTap = { exerciseId -> navController.navigateIfResumed(Route.Exercise(exerciseId)) },
                 onBack = { navController.popBackStackIfResumed() },
             )
         }
-        composable(
-            route = "exercise/{exerciseId}",
-            arguments = listOf(navArgument("exerciseId") { type = NavType.LongType }),
-        ) { backStackEntry ->
-            val exerciseId = backStackEntry.arguments!!.getLong("exerciseId")
+        composable<Route.Exercise> { backStackEntry ->
+            val route = backStackEntry.toRoute<Route.Exercise>()
             ExerciseDetailScreen(
-                exerciseId = exerciseId,
+                exerciseId = route.id,
                 onBack = { navController.popBackStackIfResumed() },
-                onDebugStats = { navController.navigateIfResumed("debug/coefficient/$exerciseId") },
+                onDebugStats = { navController.navigateIfResumed(Route.DebugCoefficient(route.id)) },
             )
         }
-        composable("workout") {
+        composable<Route.Workout> {
             WorkoutScreen(
                 onWorkoutDone = {
                     // Plain navigate: this arrives on a channel once the replay finishes, not from
                     // a tap, so a backgrounded app must still leave the finished workout behind.
-                    navController.navigate("home") {
-                        popUpTo("home") { inclusive = true }
+                    navController.navigate(Route.Home) {
+                        popUpTo<Route.Home> { inclusive = true }
                     }
                 },
-                onEditLocation = { locationId -> navController.navigateIfResumed("location/$locationId") },
-                onExerciseTap = { exerciseId -> navController.navigateIfResumed("exercise/$exerciseId") },
+                onEditLocation = { locationId -> navController.navigateIfResumed(Route.Location(locationId)) },
+                onExerciseTap = { exerciseId -> navController.navigateIfResumed(Route.Exercise(exerciseId)) },
             )
         }
-        composable(
-            route = "summary/{sessionId}",
-            arguments = listOf(navArgument("sessionId") { type = NavType.LongType }),
-        ) { backStackEntry ->
-            val sessionId = backStackEntry.arguments!!.getLong("sessionId")
+        composable<Route.Summary> { backStackEntry ->
+            val route = backStackEntry.toRoute<Route.Summary>()
             SummaryScreen(
-                sessionId = sessionId,
+                sessionId = route.sessionId,
                 onDone = {
-                    navController.navigateIfResumed("home") {
-                        popUpTo("home") { inclusive = true }
+                    navController.navigateIfResumed(Route.Home) {
+                        popUpTo<Route.Home> { inclusive = true }
                     }
                 },
                 onBack = { navController.popBackStackIfResumed() },
-                onExerciseTap = { exerciseId -> navController.navigateIfResumed("exercise/$exerciseId") },
+                onExerciseTap = { exerciseId -> navController.navigateIfResumed(Route.Exercise(exerciseId)) },
             )
         }
     }
