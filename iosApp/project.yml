@@ -10,11 +10,17 @@ settings:
     DEVELOPMENT_TEAM: ""
     # The Gradle phase writes outside the sandbox.
     ENABLE_USER_SCRIPT_SANDBOXING: NO
+    # Bundle version for installs only; the app reads its version from IosBuildConfig.
+    # Sub-project 4 (TestFlight) wires these to gradle.properties.
+    MARKETING_VERSION: "5.1"
+    CURRENT_PROJECT_VERSION: "51"
 targets:
   StochasticStrength:
     type: application
     platform: iOS
     sources: [App, Shared]
+    dependencies:
+      - target: StochasticStrengthLiveActivity
     info:
       path: App/Info.plist
       properties:
@@ -39,10 +45,6 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.fowles.stochastic-strength
         TARGETED_DEVICE_FAMILY: "1"
-        # Bundle version for installs only; the app reads its version from IosBuildConfig.
-        # Sub-project 4 (TestFlight) wires these to gradle.properties.
-        MARKETING_VERSION: "5.1"
-        CURRENT_PROJECT_VERSION: "51"
         FRAMEWORK_SEARCH_PATHS: "$(SRCROOT)/../ui/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
         OTHER_LDFLAGS: ["$(inherited)", "-framework", "StochasticStrengthKit"]
     preBuildScripts:
@@ -52,3 +54,20 @@ targets:
           export JAVA_HOME="${JAVA_HOME:-/Applications/Android Studio.app/Contents/jbr/Contents/Home}"
           cd "$SRCROOT/.."
           ./gradlew :ui:embedAndSignAppleFrameworkForXcode
+  StochasticStrengthLiveActivity:
+    type: app-extension
+    platform: iOS
+    # Links no Kotlin: everything it shows arrives through ActivityKit content state.
+    sources: [LiveActivity, Shared]
+    info:
+      path: LiveActivity/Info.plist
+      properties:
+        CFBundleDisplayName: Stochastic Strength
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.fowles.stochastic-strength.LiveActivity
+        TARGETED_DEVICE_FAMILY: "1"

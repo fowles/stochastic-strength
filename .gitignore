@@ -31,4 +31,5 @@ keystore.properties
 /iosApp/*.xcodeproj
 /iosApp/App/Info.plist
 /iosApp/App/StochasticStrength.entitlements
+/iosApp/LiveActivity/Info.plist
 /iosApp/build/
