@@ -26,3 +26,8 @@ keystore.properties
 # Superpowers SDD scratch (ledger, briefs, review packages)
 .superpowers/
 .kotlin/
+
+# XcodeGen output and Xcode build products (iosApp/project.yml is the source of truth)
+/iosApp/*.xcodeproj
+/iosApp/App/Info.plist
+/iosApp/build/
