@@ -15,6 +15,7 @@ import io.github.fowles.stochastic_strength.domain.strava.StravaTokenStore
 import io.github.fowles.stochastic_strength.domain.strava.TokenVault
 import io.github.fowles.stochastic_strength.platform.Logger
 import io.github.fowles.stochastic_strength.ui.workout.WorkoutSessionBus
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -32,7 +33,8 @@ class AppContainer(
     private val tokenVault: TokenVault,
     private val stravaCredentials: StravaCredentials,
     private val stravaNotifier: StravaNotifier,
-    private val logger: Logger,
+    val logger: Logger,
+    private val debugSeeder: suspend (AppDatabase, WorkoutRepository) -> Unit = { _, _ -> },
 ) {
     val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val workoutSessionBus = WorkoutSessionBus()
@@ -64,4 +66,28 @@ class AppContainer(
     fun launchDerivedStateBackfill(): Job = applicationScope.launch(Dispatchers.IO) {
         DerivedStateBackfill(database, workoutRepository).run()
     }
+
+    /**
+     * The open session startup chose to resume (a workout the last process was killed in). The
+     * workout screen takes it exactly once; after that the app behaves as if it had never died.
+     * Read and taken on the main thread only.
+     */
+    @Volatile private var resumableSessionId: Long? = null
+    val hasResumableSession: Boolean get() = resumableSessionId != null
+    fun takeResumableSessionId(): Long? = resumableSessionId.also { resumableSessionId = null }
+
+    /**
+     * Process start, before any UI exists: seed, then close orphaned sessions. Must finish before
+     * the first screen: an open session belongs to a live controller, and none can exist yet, so
+     * closing here can't race a session the user has just started. The one recent session with a
+     * stored plan is left open to resume; the rest are closed.
+     */
+    suspend fun start() {
+        seedExerciseLibrary()
+        seedDebugData()
+        resumableSessionId = workoutRepository.closeOrphanedSessions()
+    }
+
+    /** Debug builds fill an empty history with sample sessions; release builds pass a no-op. */
+    suspend fun seedDebugData() = debugSeeder(database, workoutRepository)
 }
