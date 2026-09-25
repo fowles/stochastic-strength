@@ -910,6 +910,28 @@ class WorkoutSessionController(
         ))
     }
 
+    /**
+     * Abandons the workout: its session, sets and stored plan are deleted through History's delete path
+     * (replay included), then the screen leaves. HURT and "no equipment" exclusions stay — the injury
+     * and the gym are real whether or not this workout is kept. The dialog that calls this is the
+     * confirmation, so there is no staged rest.
+     */
+    fun discardWorkout() {
+        val sessionId = when (val s = _state.value) {
+            is WorkoutState.ActiveSet -> s.sessionId
+            is WorkoutState.Resting -> s.sessionId
+            else -> return
+        }
+        restTimerJob?.cancel()
+        timedSetTimerJob?.cancel()
+        launchOnce {
+            // Loading first: the notification clears and no further plan snapshot is taken.
+            setState(WorkoutState.Loading)
+            repository.deleteSession(sessionId)
+            _navigationEvent.send(NavigationEvent.WorkoutCompleted)
+        }
+    }
+
     fun endCurrentExercise() {
         val current = _state.value as? WorkoutState.ActiveSet ?: return
         val i = current.exerciseIndex

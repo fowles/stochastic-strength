@@ -223,6 +223,7 @@ fun WorkoutScreen(
                     var showWeightDialog by rememberSaveable(s.exerciseIndex, s.setIndex, s.warmupSetIndex) {
                         mutableStateOf(false)
                     }
+                    var showEndDialog by remember { mutableStateOf(false) }
                     val planned = s.plannedExercise
                     val weightAdjustable = planned.sessionWeight > 0f && !planned.exercise.isTimed
                     val actions: @Composable () -> Unit = {
@@ -232,7 +233,7 @@ fun WorkoutScreen(
                             onSwapNoEquipment = { viewModel.swapCurrentExercise(ExerciseRemovalReason.NO_EQUIPMENT) },
                             onSwapDislike = { viewModel.swapCurrentExercise(ExerciseRemovalReason.DISLIKE) },
                             onEndExercise = { viewModel.endCurrentExercise() },
-                            onStopWorkout = { viewModel.stopWorkout() },
+                            onEndWorkout = { showEndDialog = true },
                         )
                     }
                     if (showWeightDialog) {
@@ -246,6 +247,13 @@ fun WorkoutScreen(
                                 viewModel.setActiveSetWeight(newWeight)
                             },
                             onDismiss = { showWeightDialog = false },
+                        )
+                    }
+                    if (showEndDialog) {
+                        EndWorkoutDialog(
+                            onSave = { showEndDialog = false; viewModel.stopWorkout() },
+                            onDiscard = { showEndDialog = false; viewModel.discardWorkout() },
+                            onDismiss = { showEndDialog = false },
                         )
                     }
                     if (s.warmupSetIndex != null) {

@@ -21,7 +21,7 @@ internal fun SetActionsMenu(
     onSwapNoEquipment: () -> Unit,
     onSwapDislike: () -> Unit,
     onEndExercise: () -> Unit,
-    onStopWorkout: () -> Unit,
+    onEndWorkout: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     // Wrap the anchor and menu together so the DropdownMenu positions itself at
@@ -49,8 +49,8 @@ internal fun SetActionsMenu(
                 onClick = { expanded = false; onEndExercise() },
             )
             DropdownMenuItem(
-                text = { Text("Stop workout") },
-                onClick = { expanded = false; onStopWorkout() },
+                text = { Text("End workout…") },
+                onClick = { expanded = false; onEndWorkout() },
             )
         }
     }

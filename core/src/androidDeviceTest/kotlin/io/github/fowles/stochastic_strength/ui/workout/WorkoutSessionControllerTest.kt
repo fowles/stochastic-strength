@@ -26,12 +26,15 @@ import io.github.fowles.stochastic_strength.domain.model.SavedWorkoutEntry
 import io.github.fowles.stochastic_strength.data.model.WorkoutSession
 import io.github.fowles.stochastic_strength.ui.loadWorkoutSummary
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeout
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 import java.util.concurrent.Semaphore
@@ -1582,6 +1585,43 @@ class WorkoutSessionControllerTest {
         val after = awaitState<WorkoutState.ActiveSet>()
         assertEquals(before.exerciseIndex, after.exerciseIndex)
         assertEquals(before.warmupSetIndex, after.warmupSetIndex)
+    }
+
+    @Test
+    fun discard_deletesTheSessionItsSetsAndPlan_thenLeaves() = runBlocking {
+        val (f, sessionId) = startedFixture(count = 1)
+        performSet(f.controller)
+        f.controller.skipRest()
+        awaitActive(f.controller)
+        awaitSavedPlan(f.repo, sessionId)
+        val nav = async { f.controller.navigationEvent.first() }
+        f.controller.discardWorkout()
+        assertEquals(NavigationEvent.WorkoutCompleted, withTimeout(2000) { nav.await() })
+        assertNull(f.db.workoutSessionDao().getById(sessionId))
+        assertEquals(0, f.db.workoutSetDao().getSetsForSession(sessionId).size)
+        delay(200)                                   // let a late plan write land, if one were coming
+        assertNull(f.repo.loadSessionPlan(sessionId))
+    }
+
+    @Test
+    fun discard_beforeAnySet_leavesNothingBehind() = runBlocking {
+        val (f, sessionId) = startedFixture(count = 1)
+        val nav = async { f.controller.navigationEvent.first() }
+        f.controller.discardWorkout()
+        withTimeout(2000) { nav.await() }
+        assertNull(f.db.workoutSessionDao().getById(sessionId))
+    }
+
+    @Test
+    fun discard_keepsHurt() = runBlocking {
+        val (f, _) = startedFixture(count = 2)
+        val hurt = performSet(f.controller, SetFeedback.HURT)
+        f.controller.skipRest()
+        awaitActive(f.controller) { it.plannedExercise.exercise.id != hurt }
+        val nav = async { f.controller.navigationEvent.first() }
+        f.controller.discardWorkout()
+        withTimeout(2000) { nav.await() }
+        assertTrue(f.db.exerciseHurtStateDao().get(hurt)!!.isHurt)
     }
 
     private suspend fun toLastWarmup() {

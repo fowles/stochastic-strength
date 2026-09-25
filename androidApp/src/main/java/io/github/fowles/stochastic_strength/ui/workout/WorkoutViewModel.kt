@@ -218,6 +218,7 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
     fun setActiveSetWeight(newWeight: Float) = controller.setActiveSetWeight(newWeight)
     fun swapCurrentExercise(reason: ExerciseRemovalReason) = controller.swapCurrentExercise(reason)
     fun stopWorkout() = controller.stopWorkout()
+    fun discardWorkout() = controller.discardWorkout()
     fun endCurrentExercise() = controller.endCurrentExercise()
 
     fun onResumed() {
