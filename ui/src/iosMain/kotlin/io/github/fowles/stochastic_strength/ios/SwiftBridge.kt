@@ -4,9 +4,8 @@ import io.github.fowles.stochastic_strength.platform.Logger
 
 /**
  * What only Swift can do for the Kotlin app — the one Kotlin interface Swift implements. No
- * sealed types, flows or coroutines cross into Swift; plain data holders and strings are fine.
- * 3b adds `liveActivities: LiveActivityPresenter`, whose `update` takes a flat Kotlin data class
- * (`LiveActivityContent`) rather than the sealed `WorkoutNotificationState`.
+ * sealed types, flows or coroutines cross into Swift. Plain data holders and strings are fine:
+ * the Live Activity takes a flat [LiveActivityContent].
  */
 interface SwiftBridge {
     /** os.Logger `.info`. */
@@ -14,6 +13,9 @@ interface SwiftBridge {
 
     /** os.Logger `.error`. */
     fun logWarn(tag: String, message: String)
+
+    /** ActivityKit (Swift-only API). */
+    val liveActivities: LiveActivityPresenter
 }
 
 /**

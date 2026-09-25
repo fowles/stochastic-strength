@@ -14,7 +14,7 @@ targets:
   StochasticStrength:
     type: application
     platform: iOS
-    sources: [App]
+    sources: [App, Shared]
     info:
       path: App/Info.plist
       properties:
@@ -28,6 +28,7 @@ targets:
         NSHealthUpdateUsageDescription: "Saves each finished workout to Apple Health, and keeps your rest timer running while the phone is locked."
         NSHealthShareUsageDescription: "Stochastic Strength only saves workouts to Apple Health; it doesn't read your Health data."
         UIBackgroundModes: [workout-processing]
+        NSSupportsLiveActivities: true
     entitlements:
       path: App/StochasticStrength.entitlements
       properties:

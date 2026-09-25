@@ -56,7 +56,18 @@ object IosApp {
         c.applicationScope.launch(Dispatchers.Main) {
             launch { WorkoutKeepAlive(bus, h) { c.openSessionStartMs() }.run() }
             launch { RestAlarmCollector(bus, restAlarm).run() }
+            launch { LiveActivityCollector(bus, bridge.liveActivities).run() }
         }
+    }
+
+    /**
+     * A Live Activity button, from Swift's `WorkoutButtonIntent` (which runs in this process). With
+     * no workout screen composed there is no collector on commandFlow and the command is dropped —
+     * the accepted dead-process limit (spec §3).
+     */
+    fun send(action: String) {
+        val c = container ?: return
+        commandForButton(action)?.let { c.workoutSessionBus.commandFlow.tryEmit(it) }
     }
 
     fun mainViewController(): UIViewController {

@@ -17,6 +17,11 @@ class BridgeLoggerTest {
         override fun logWarn(tag: String, message: String) {
             warnCalls += tag to message
         }
+
+        override val liveActivities = object : LiveActivityPresenter {
+            override fun update(content: LiveActivityContent) = Unit
+            override fun end() = Unit
+        }
     }
 
     @Test

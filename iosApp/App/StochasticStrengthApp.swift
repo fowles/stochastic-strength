@@ -35,6 +35,7 @@ struct ComposeView: UIViewControllerRepresentable {
 /// What only Swift can do for the Kotlin app.
 final class SwiftBridgeImpl: NSObject, SwiftBridge {
     private let log = os.Logger(subsystem: "io.github.fowles.stochastic-strength", category: "app")
+    let liveActivities: LiveActivityPresenter = ActivityKitPresenter()
 
     func logInfo(tag: String, message: String) {
         log.info("\(tag, privacy: .public): \(message, privacy: .public)")
