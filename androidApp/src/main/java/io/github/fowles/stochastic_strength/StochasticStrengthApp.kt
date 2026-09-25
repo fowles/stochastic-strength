@@ -14,6 +14,7 @@ import io.github.fowles.stochastic_strength.notification.WorkoutNotificationServ
 import io.github.fowles.stochastic_strength.platform.AndroidLogger
 import io.github.fowles.stochastic_strength.platform.AndroidStravaNotifier
 import io.github.fowles.stochastic_strength.platform.TinkTokenVault
+import io.github.fowles.stochastic_strength.ui.Haptics
 import io.github.fowles.stochastic_strength.ui.workout.WorkoutSessionBus
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -39,6 +40,10 @@ class StochasticStrengthApp : Application() {
     val derivedStateStore: DerivedStateStore get() = container.derivedStateStore
     val workoutRepository: WorkoutRepository get() = container.workoutRepository
     val backupManager: BackupManager get() = container.backupManager
+
+    // Temporary: until Task 11 gives ViewModels constructor parameters, WorkoutViewModel reaches
+    // haptics through this field (set by MainActivity.onCreate from AndroidUiPlatform).
+    lateinit var haptics: Haptics
 
     override fun onCreate() {
         super.onCreate()

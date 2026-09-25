@@ -1,8 +1,6 @@
 package io.github.fowles.stochastic_strength.ui.workout
 
 import android.app.Application
-import android.os.VibrationEffect
-import android.os.VibratorManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.fowles.stochastic_strength.StochasticStrengthApp
@@ -214,14 +212,7 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
     fun onStravaMessageShown() = stravaController.onMessageShown()
 
     private fun vibrate() {
-        val vibrator = app.getSystemService(VibratorManager::class.java)?.defaultVibrator ?: return
-        val effect = VibrationEffect.startComposition()
-            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_THUD)
-            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_THUD, 1.0f, 80)
-            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_THUD, 1.0f, 80)
-            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_THUD, 1.0f, 80)
-            .compose()
-        vibrator.vibrate(effect)
+        app.haptics.restOver()
     }
 
     companion object {

@@ -1,10 +1,6 @@
 package io.github.fowles.stochastic_strength.ui.workout
 
-import android.Manifest
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.LocalActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -39,6 +35,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.fowles.stochastic_strength.data.model.usesBarPlates
 import io.github.fowles.stochastic_strength.domain.model.SavedWorkoutNaming
+import io.github.fowles.stochastic_strength.ui.AppPermission
+import io.github.fowles.stochastic_strength.ui.LocalUiPlatform
 import io.github.fowles.stochastic_strength.ui.components.ExercisePickerSheet
 import io.github.fowles.stochastic_strength.ui.components.NameDialog
 import io.github.fowles.stochastic_strength.ui.components.SavedWorkoutPickerDialog
@@ -56,11 +54,11 @@ fun WorkoutScreen(
     val doneSummary by viewModel.doneSummary.collectAsStateWithLifecycle()
     val doneHighlight by viewModel.doneHighlight.collectAsStateWithLifecycle()
     val stravaState by viewModel.stravaState.collectAsStateWithLifecycle()
-    val activity = LocalActivity.current
     val uriHandler = LocalUriHandler.current
+    val uiPlatform = LocalUiPlatform.current
 
     BackHandler(enabled = state is WorkoutState.ActiveSet || state is WorkoutState.Resting) {
-        activity?.moveTaskToBack(true)
+        uiPlatform.sendToBackground()
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -72,13 +70,11 @@ fun WorkoutScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { /* best-effort, workout continues regardless */ }
+    val askNotifications = uiPlatform.permissions.rememberRequest(AppPermission.Notifications) {}
 
     LaunchedEffect(state is WorkoutState.PlanPreview) {
         if (state is WorkoutState.PlanPreview) {
-            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            askNotifications()
         }
     }
 

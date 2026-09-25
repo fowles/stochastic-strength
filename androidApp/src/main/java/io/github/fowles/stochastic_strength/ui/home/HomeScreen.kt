@@ -1,9 +1,5 @@
 package io.github.fowles.stochastic_strength.ui.home
 
-import android.Manifest
-import android.content.pm.PackageManager
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,15 +23,14 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.fowles.stochastic_strength.data.model.Sex
 import io.github.fowles.stochastic_strength.data.model.StrengthLevel
 import io.github.fowles.stochastic_strength.data.model.WeightUnit
-import io.github.fowles.stochastic_strength.ui.rememberResumedAction
+import io.github.fowles.stochastic_strength.ui.AppPermission
+import io.github.fowles.stochastic_strength.ui.LocalUiPlatform
 
 @Composable
 fun HomeScreen(
@@ -48,15 +43,10 @@ fun HomeScreen(
     viewModel: HomeViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val context = LocalContext.current
     val onStartWorkoutState = rememberUpdatedState(onStartWorkout)
-
-    // The permission result lands before the host is RESUMED, and navigation issued then is
-    // dropped — so defer it.
-    val startAfterPermission = rememberResumedAction { onStartWorkoutState.value() }
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { _ -> startAfterPermission() }
+    val startWithLocation = LocalUiPlatform.current.permissions.rememberRequest(AppPermission.Location) {
+        onStartWorkoutState.value()
+    }
 
     Scaffold { paddingValues ->
         Box(
@@ -74,15 +64,7 @@ fun HomeScreen(
                         .padding(24.dp),
                 )
                 HomeState.Ready -> ReadyContent(
-                    onStart = {
-                        if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION)
-                            == PackageManager.PERMISSION_GRANTED
-                        ) {
-                            onStartWorkoutState.value()
-                        } else {
-                            permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
-                        }
-                    },
+                    onStart = startWithLocation,
                     onHistory = onHistory,
                     onExercises = onExercises,
                     onWorkouts = onWorkouts,
