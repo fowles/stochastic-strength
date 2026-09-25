@@ -19,10 +19,18 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 # connected device/emulator)
 ./gradlew :core:connectedAndroidDeviceTest
 
-# :androidApp unit tests (Compose/TalkBack/ViewModel/Tink, JVM)
-./gradlew :androidApp:testDebugUnitTest
+# :ui pure UI tests (commonTest, run on the Android host JVM)
+./gradlew :ui:testAndroidHostTest
 
-# :androidApp instrumented tests (requires connected device/emulator)
+# :ui Compose + Room-backed ViewModel tests (uiTest + androidDeviceTest; requires connected
+# device/emulator)
+./gradlew :ui:connectedAndroidDeviceTest
+
+# :ui iOS tests / compile check
+./gradlew :ui:iosSimulatorArm64Test
+./gradlew :ui:compileKotlinIosSimulatorArm64
+
+# :androidApp instrumented tests (Tink token store only; requires connected device/emulator)
 ./gradlew :androidApp:connectedDebugAndroidTest
 
 # Run a single test class
@@ -37,8 +45,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 `JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"` before any gradle call.
 Pure-domain tests, the backtest and JVM migration-helper tests live in `core/src/jvmTest`;
 Room-backed tests (DAO, repository, replay, controller, legacy migrations) live in
-`core/src/androidDeviceTest`; Compose/TalkBack/ViewModel/Tink tests live in
-`androidApp/src/androidTest`.
+`core/src/androidDeviceTest`. Pure UI tests live in `ui/src/commonTest` (run by
+`testAndroidHostTest` and by `iosSimulatorArm64Test`); Compose UI tests written against the common
+`runComposeUiTest` API live in `ui/src/uiTest`; Room-backed ViewModel tests and the backup
+round-trip test live in `ui/src/androidDeviceTest` (which depends on `uiTest`, so
+`connectedAndroidDeviceTest` runs both). `androidApp/src/androidTest` holds only the Tink-backed
+`StravaTokenStoreTest`.
 
 ## Version control
 
@@ -66,19 +78,35 @@ jj-natively; do not create git branches or `git commit` onto the detached HEAD.
 
 ## Architecture
 
-Two modules. **`:core`** is Kotlin Multiplatform (android, jvm, iosArm64, iosSimulatorArm64) and
+Three modules. **`:core`** is Kotlin Multiplatform (android, jvm, iosArm64, iosSimulatorArm64) and
 holds `data/`, `domain/`, `AppContainer`, `util/` (`Decimal.format`, `nowMs`), `platform/`
-(`Logger`) and the workout controller files in `ui/workout/`; it must never depend on Compose and
-must keep compiling for iOS (`./gradlew :core:compileKotlinIosSimulatorArm64`). **`:androidApp`**
-holds everything Android: Compose UI, `StochasticStrengthApp`, platform implementations
-(`TokenVault`, `StravaNotifier`, `StravaCredentials`, `Logger`), notification/location services.
-Package `io.github.fowles.stochastic_strength`; min SDK 33, target 36. No XML layouts, no DI
-framework: `AppContainer` builds the process singletons (`database`, `workoutRepository`,
-`derivedStateStore`, `backupManager`, `stravaExporter`, `workoutSessionBus`, `applicationScope`)
-identically on every platform; `StochasticStrengthApp` wraps one and ViewModels reach it via
-`application as StochasticStrengthApp`. Shared code uses `Decimal.format` (never `String.format`),
-`nowMs()` (never `System.currentTimeMillis()`), kotlinx-datetime, kotlinx-serialization-json's
-tree API, and Ktor — never platform-only APIs.
+(`Logger`, `LocationProvider`) and the workout controller files in `ui/workout/`; it must never
+depend on Compose and must keep compiling for iOS (`./gradlew :core:compileKotlinIosSimulatorArm64`).
+`LocationProvider` is a `:core` platform interface consumed by `:core`'s `LocationResolver`
+(`container.locationResolver`), so location resolution stays out of the UI layer. **`:ui`** is
+Kotlin Multiplatform + Compose Multiplatform (android, iosArm64, iosSimulatorArm64) and holds the
+whole UI: screens, ViewModels, navigation (type-safe `Routes.kt`, `object Route` +
+`NavigationBackHandler` from `navigationevent-compose`), theme and vendored icons (`AppIcons`,
+Apache-2.0). Its entry point is `App(container, platform)`; it must never import `android.*`,
+`androidx.activity.*`, `androidx.core.*` or `java.*` outside `src/androidMain`, and must keep
+compiling for iOS (`./gradlew :ui:compileKotlinIosSimulatorArm64`). ViewModels are plain
+`ViewModel`s built through the `containerViewModel { container -> ... }` helper in `ui/App.kt`
+(reading the `AppContainer` via `LocalAppContainer`) — there is no `application as
+StochasticStrengthApp` anywhere. `UiPlatform` is the small per-platform surface `:ui` needs:
+haptics, permissions, `sendToBackground` (mid-set Back → `moveTaskToBack`), `versionName`,
+`buildNumber`, `dynamicColorScheme`. **`:androidApp`** holds everything that must stay Android-only:
+`MainActivity`, `StochasticStrengthApp`, `StravaCallbackActivity`, `DebugSeeder`, the notification
+service/receiver, and the Android implementations (`TokenVault`, `StravaNotifier`,
+`StravaCredentials`, `Logger`, `LocationProvider`, `UiPlatform`). Package
+`io.github.fowles.stochastic_strength`; min SDK 33, target 36. No XML layouts, no DI framework:
+`AppContainer` builds the process singletons (`database`, `workoutRepository`,
+`derivedStateStore`, `backupManager`, `stravaExporter`, `workoutSessionBus`, `applicationScope`,
+`locationResolver`) identically on every platform. `AppContainer.start()` is the startup handoff —
+library seed → debug seed → `closeOrphanedSessions` → resumable session id — run **synchronously**
+from `StochasticStrengthApp.onCreate`, followed by the backfill and an app-scope collector that
+starts `WorkoutNotificationService` on each null→live `notificationState` transition. Shared code
+uses `Decimal.format` (never `String.format`), `nowMs()` (never `System.currentTimeMillis()`),
+kotlinx-datetime, kotlinx-serialization-json's tree API, and Ktor — never platform-only APIs.
 
 ```
 core/src/commonMain/.../
@@ -89,27 +117,32 @@ core/src/commonMain/.../
   domain/progression/  ReplayEngine, BeliefSessionStep, chart series
   domain/derived/ DerivedStateStore (in-memory projections)   domain/history/  highlights, quips
   domain/backup/  JSON export/import                          domain/strava/   OAuth + upload
-  platform/       Logger; ui/workout/  WorkoutState, WorkoutSessionController
+  platform/       Logger, LocationProvider; ui/workout/  WorkoutState, WorkoutSessionController
 core/src/{androidMain,jvmMain,iosMain}/.../data/  DatabaseTransaction.<platform>.kt (see below)
-androidApp/src/main/.../
+ui/src/commonMain/.../
   ui/<screen>/    composables + ViewModels; ui/components/ shared (CircuitChrome, pickers, charts)
-  location/  notification/   GPS → KnownLocation; workout foreground service
+  App.kt          App(container, platform) entry, LocalAppContainer, containerViewModel helper
+  Routes.kt       type-safe navigation routes (object Route)
+androidApp/src/main/.../
+  MainActivity, StochasticStrengthApp, StravaCallbackActivity, DebugSeeder
+  location/  notification/   GPS → KnownLocation; workout foreground service; UiPlatform impl
 ```
 
-**Navigation** (`AppNavigation.kt`, string routes): `home → workout → home`. The workout screen
-renders its own Done summary; `summary/{sessionId}` is reached from history. Home also leads to
-`workouts` / `workout-edit/{id}`, history, locations, exercises (→ `exercise/{id}` →
-`debug/coefficient/{id}`), about.
+**Navigation** (`AppNavigation.kt`, type-safe `Route` destinations from `Routes.kt`): `Home →
+Workout → Home`. The workout screen renders its own Done summary; `Route.Summary(sessionId)` is
+reached from history. Home also leads to `Route.Workouts` / `Route.WorkoutEdit(id)`, history,
+locations, exercises (→ `Route.Exercise(id)` → `Route.DebugCoefficient(exerciseId)`), about.
 
-**Compose stability**: `androidApp/compose-stability.conf` declares Kotlin's collection
-interfaces stable, plus `:core` model types (which can't carry `@Immutable` — `:core` isn't
-compiled by the Compose compiler) by package (`data.model.*`, `domain.model.*`, and other
-data-only types listed individually). Skippability is a **compile-time** property: read
-`androidApp/build/compose_reports/androidApp-composables.txt` after a build (a parameter with no
-`stable` prefix blocks skipping). Never write a runtime recomposition test. A later
-`compileDebugAndroidTestKotlin` overwrites that report with its own (empty) one, so after running
-instrumented tests regenerate it with `./gradlew :androidApp:compileDebugKotlin --rerun-tasks`
-before reading.
+**Compose stability**: `ui/compose-stability.conf` declares Kotlin's collection interfaces
+stable, plus `:core` model types (which can't carry `@Immutable` — `:core` isn't compiled by the
+Compose compiler) by package (`data.model.*`, `domain.model.*`, and other data-only types listed
+individually). Skippability is a **compile-time** property: read
+`"ui/build/compose_reports/Stochastic Strength:ui-composables.txt"` after a build (a parameter
+with no `stable` prefix blocks skipping; quote the path — it has a space and a colon). Never write
+a runtime recomposition test. Every `:ui` compile, Android or iOS, overwrites that same report, so
+`compileAndroidMain` must be the last `:ui` compile before reading it, and a later
+`compileDebugAndroidTestKotlin` overwrites it with its own (empty) one — regenerate with
+`./gradlew :ui:compileAndroidMain --rerun-tasks` after running instrumented tests, before reading.
 
 ### Workout session
 
@@ -142,8 +175,9 @@ Loading → PlanPreview → ActiveSet ⇄ Resting → Done
 - **Resume after process death.** The controller keeps its committed plan on disk
   (`session_plan` / `session_plan_row`, written through one latest-wins writer in `setState`; a
   staged rest stores its `undoTarget`) so a killed process can be reconstructed, not just closed.
-  `WorkoutRepository.closeOrphanedSessions()` still runs **synchronously** in
-  `StochasticStrengthApp.onCreate`, ahead of the startup replay (an open session exists only under
+  `WorkoutRepository.closeOrphanedSessions()` still runs **synchronously**, inside
+  `AppContainer.start()`, called from `StochasticStrengthApp.onCreate` ahead of the startup replay
+  (an open session exists only under
   a live controller, or is the one session startup chose to resume, so closing before any UI can
   exist is what keeps this from racing a session the user has just started) — but now the newest
   open session is left open and returned instead
@@ -280,5 +314,5 @@ and locations by name, and skips a session whose `startTime` already exists loca
 alone is the identity — an open session in an old backup is the same session as its closed local
 twin).
 
-`espresso-core` is pinned in the build although nothing imports it: compose ui-test's transitive
-version crashes on current API levels.
+`espresso-core` is pinned in `:ui`'s `androidDeviceTest` dependencies although nothing imports it:
+compose ui-test's transitive version crashes on current API levels.
