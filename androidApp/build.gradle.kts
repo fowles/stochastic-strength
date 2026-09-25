@@ -103,6 +103,7 @@ dependencies {
     // lifecycle 2.11 pulls 1.7.3 into the app runtime and Gradle's consistent resolution then pins
     // the androidTest classpath to that. Declaring it here lifts the app runtime to what Room needs.
     implementation(libs.kotlinx.serialization.core)
+    implementation(libs.kotlinx.serialization.json)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     // No test imports espresso, but compose ui-test drives input through it, and the version it

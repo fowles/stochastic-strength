@@ -2,11 +2,12 @@ package io.github.fowles.stochastic_strength.domain.strava
 
 import io.github.fowles.stochastic_strength.data.model.WorkoutSession
 import io.github.fowles.stochastic_strength.data.model.WorkoutSet
-import org.json.JSONArray
-import org.json.JSONObject
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.offsetAt
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 class StravaJsonBuilder {
     fun build(
@@ -23,30 +24,24 @@ class StravaJsonBuilder {
         val startTimeStr = startInstant.toString()
         val utcOffsetSec = tz.offsetAt(startInstant).totalSeconds
 
-        val setsArray = JSONArray()
-        for (set in sets) {
-            val setObj = JSONObject()
-            setObj.put("exercise_type", exerciseNameToJsonType(nameById[set.exerciseId] ?: ""))
-            if (set.durationSeconds != null) {
-                setObj.put("duration", set.durationSeconds)
-            } else {
-                setObj.put("repetitions", set.actualReps ?: set.targetReps)
+        val setsArray = JsonArray(sets.map { set ->
+            buildJsonObject {
+                put("exercise_type", exerciseNameToJsonType(nameById[set.exerciseId] ?: ""))
+                if (set.durationSeconds != null) put("duration", set.durationSeconds)
+                else put("repetitions", set.actualReps ?: set.targetReps)
+                if (set.targetWeight > 0f) put("weight", set.targetWeight.toDouble())
+                set.completedAt?.let { put("start_time", Instant.fromEpochSeconds(it.floorDiv(1000L)).toString()) }
             }
-            if (set.targetWeight > 0f) setObj.put("weight", set.targetWeight.toDouble())
-            set.completedAt?.let {
-                setObj.put("start_time", Instant.fromEpochSeconds(it.floorDiv(1000L)).toString())
-            }
-            setsArray.put(setObj)
-        }
+        })
 
-        return JSONObject()
-            .put("version", "1.0")
-            .put("start_time", startTimeStr)
-            .put("utc_offset", utcOffsetSec)
-            .put("elapsed_time", elapsedSec)
-            .put("creator", JSONObject().put("name", "Stochastic Strength"))
-            .put("sets", setsArray)
-            .toString()
+        return buildJsonObject {
+            put("version", "1.0")
+            put("start_time", startTimeStr)
+            put("utc_offset", utcOffsetSec)
+            put("elapsed_time", elapsedSec)
+            put("creator", buildJsonObject { put("name", "Stochastic Strength") })
+            put("sets", setsArray)
+        }.toString()
     }
 
     companion object {

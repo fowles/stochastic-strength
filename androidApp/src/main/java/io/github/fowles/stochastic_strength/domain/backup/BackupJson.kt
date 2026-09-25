@@ -17,52 +17,102 @@ import io.github.fowles.stochastic_strength.data.model.UserProfile
 import io.github.fowles.stochastic_strength.data.model.WeightUnit
 import io.github.fowles.stochastic_strength.data.model.WorkoutSession
 import io.github.fowles.stochastic_strength.data.model.WorkoutSet
-import org.json.JSONArray
-import org.json.JSONException
-import org.json.JSONObject
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.double
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.long
 
 // --- shared helpers ---
 
-private fun obj(vararg pairs: Pair<String, Any?>): JSONObject {
-    val o = JSONObject()
-    for ((k, v) in pairs) o.put(k, v ?: JSONObject.NULL)
-    return o
+/** A required value was missing or the wrong JSON type; surfaces as a [BackupFormatException]. */
+private class MalformedBackup(message: String) : Exception(message)
+
+@OptIn(ExperimentalSerializationApi::class)
+private val prettyJson = Json { prettyPrint = true; prettyPrintIndent = "  " }
+
+private fun toJson(v: Any?): JsonElement = when (v) {
+    null -> JsonNull
+    is JsonElement -> v
+    is String -> JsonPrimitive(v)
+    is Boolean -> JsonPrimitive(v)
+    is Number -> JsonPrimitive(v)
+    else -> error("Unsupported backup value ${v::class}")
 }
 
-private fun JSONObject.longOrNull(key: String): Long? = if (isNull(key)) null else getLong(key)
-private fun JSONObject.intOrNull(key: String): Int? = if (isNull(key)) null else getInt(key)
-private fun JSONObject.floatOrNull(key: String): Float? = if (isNull(key)) null else getDouble(key).toFloat()
-private fun JSONObject.floatVal(key: String): Float = getDouble(key).toFloat()
+private fun obj(vararg pairs: Pair<String, Any?>): JsonObject =
+    JsonObject(pairs.associate { (k, v) -> k to toJson(v) })
 
-private fun <T> JSONArray.map(transform: (JSONObject) -> T): List<T> =
-    (0 until length()).map { transform(getJSONObject(it)) }
+private fun <T> List<T>.toJsonArray(transform: (T) -> JsonElement) = JsonArray(map(transform))
 
-private fun List<MuscleGroup>.toJsonArray(): JSONArray =
-    JSONArray().also { arr -> forEach { arr.put(it.name) } }
+private fun JsonObject.isNull(key: String): Boolean = this[key] == null || this[key] is JsonNull
+private fun JsonObject.req(key: String): JsonPrimitive =
+    (this[key] as? JsonPrimitive)?.takeUnless { it is JsonNull } ?: throw MalformedBackup("missing \"$key\"")
+private fun JsonObject.getLong(key: String): Long = req(key).long
+private fun JsonObject.getInt(key: String): Int = req(key).int
+private fun JsonObject.getDouble(key: String): Double = req(key).double
+private fun JsonObject.getBoolean(key: String): Boolean = req(key).boolean
+private fun JsonObject.getString(key: String): String = req(key).content
+private fun JsonObject.getJSONObject(key: String): JsonObject =
+    this[key] as? JsonObject ?: throw MalformedBackup("\"$key\" is not an object")
+private fun JsonObject.getJSONArray(key: String): JsonArray =
+    this[key] as? JsonArray ?: throw MalformedBackup("\"$key\" is not an array")
+private fun JsonObject.optJSONArray(key: String): JsonArray? = this[key] as? JsonArray
+private fun JsonObject.optInt(key: String, default: Int): Int = (this[key] as? JsonPrimitive)?.intOrNull ?: default
+private fun JsonObject.optBoolean(key: String, default: Boolean): Boolean =
+    (this[key] as? JsonPrimitive)?.booleanOrNull ?: default
+private fun JsonObject.optString(key: String): String =
+    (this[key] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content ?: ""
 
-private fun JSONArray.toMuscleGroups(): List<MuscleGroup> =
-    (0 until length()).map { MuscleGroup.valueOf(getString(it)) }
+private fun JsonObject.longOrNull(key: String): Long? = if (isNull(key)) null else getLong(key)
+private fun JsonObject.intOrNull(key: String): Int? = if (isNull(key)) null else getInt(key)
+private fun JsonObject.floatOrNull(key: String): Float? = if (isNull(key)) null else getDouble(key).toFloat()
+private fun JsonObject.floatVal(key: String): Float = getDouble(key).toFloat()
+
+// Shadows Iterable.map for JsonArray so the parse code keeps reading `getJSONArray(k).map { exercise(it) }`.
+// The bodies below go through `elements()` (statically a List) so they reach the stdlib map, not this one.
+private fun JsonArray.elements(): List<JsonElement> = this
+private fun <T> JsonArray.map(transform: (JsonObject) -> T): List<T> =
+    elements().map { transform(it as? JsonObject ?: throw MalformedBackup("array element is not an object")) }
+
+private fun List<MuscleGroup>.toJsonArray(): JsonArray = JsonArray(map { JsonPrimitive(it.name) })
+
+private fun JsonArray.toMuscleGroups(): List<MuscleGroup> =
+    elements().map { MuscleGroup.valueOf((it as? JsonPrimitive)?.content ?: throw MalformedBackup("bad muscle group")) }
 
 object BackupJsonBuilder {
     fun build(backup: WorkoutBackup): String {
-        val tables = JSONObject()
-            .put("exercises", JSONArray().apply { backup.exercises.forEach { put(exerciseObj(it)) } })
-            .put("knownLocations", JSONArray().apply { backup.knownLocations.forEach { put(locationObj(it)) } })
-            .put("locationExcludedExercises", JSONArray().apply { backup.locationExcludedExercises.forEach { put(exclusionObj(it)) } })
-            .put("workoutSessions", JSONArray().apply { backup.workoutSessions.forEach { put(sessionObj(it)) } })
-            .put("workoutSets", JSONArray().apply { backup.workoutSets.forEach { put(setObj(it)) } })
-            .put("userProfile", JSONArray().apply { backup.userProfile.forEach { put(profileObj(it)) } })
-            .put("baselineOverrides", JSONArray().apply { backup.baselineOverrides.forEach { put(baselineObj(it)) } })
-            .put("exerciseHurtState", JSONArray().apply { backup.exerciseHurtState.forEach { put(hurtObj(it)) } })
-            .put("savedWorkouts", JSONArray().apply { backup.savedWorkouts.forEach { put(savedWorkoutObj(it)) } })
-            .put("savedWorkoutExercises", JSONArray().apply { backup.savedWorkoutExercises.forEach { put(savedWorkoutExerciseObj(it)) } })
-        return JSONObject()
-            .put("format", WorkoutBackup.FORMAT)
-            .put("formatVersion", backup.formatVersion)
-            .put("dbVersion", backup.dbVersion)
-            .put("exportedAt", backup.exportedAt)
-            .put("tables", tables)
-            .toString(2)
+        val tables = obj(
+            "exercises" to backup.exercises.toJsonArray(::exerciseObj),
+            "knownLocations" to backup.knownLocations.toJsonArray(::locationObj),
+            "locationExcludedExercises" to backup.locationExcludedExercises.toJsonArray(::exclusionObj),
+            "workoutSessions" to backup.workoutSessions.toJsonArray(::sessionObj),
+            "workoutSets" to backup.workoutSets.toJsonArray(::setObj),
+            "userProfile" to backup.userProfile.toJsonArray(::profileObj),
+            "baselineOverrides" to backup.baselineOverrides.toJsonArray(::baselineObj),
+            "exerciseHurtState" to backup.exerciseHurtState.toJsonArray(::hurtObj),
+            "savedWorkouts" to backup.savedWorkouts.toJsonArray(::savedWorkoutObj),
+            "savedWorkoutExercises" to backup.savedWorkoutExercises.toJsonArray(::savedWorkoutExerciseObj),
+        )
+        return prettyJson.encodeToString(
+            JsonObject.serializer(),
+            obj(
+                "format" to WorkoutBackup.FORMAT,
+                "formatVersion" to backup.formatVersion,
+                "dbVersion" to backup.dbVersion,
+                "exportedAt" to backup.exportedAt,
+                "tables" to tables,
+            ),
+        )
     }
 
     private fun exerciseObj(e: Exercise) = obj(
@@ -120,8 +170,9 @@ object BackupJsonBuilder {
 object BackupJsonParser {
     fun parse(json: String): WorkoutBackup {
         val root = try {
-            JSONObject(json)
-        } catch (e: JSONException) {
+            Json.parseToJsonElement(json) as? JsonObject
+                ?: throw BackupFormatException("Not a valid backup file: not a JSON object")
+        } catch (e: SerializationException) {
             throw BackupFormatException("Not a valid backup file: ${e.message}")
         }
         val format = root.optString("format")
@@ -152,15 +203,18 @@ object BackupJsonParser {
                 savedWorkouts = tables.optJSONArray("savedWorkouts")?.map { savedWorkout(it) } ?: emptyList(),
                 savedWorkoutExercises = tables.optJSONArray("savedWorkoutExercises")?.map { savedWorkoutExercise(it) } ?: emptyList(),
             )
-        } catch (e: JSONException) {
+        } catch (e: MalformedBackup) {
             throw BackupFormatException("Malformed backup contents: ${e.message}")
         } catch (e: IllegalArgumentException) {
-            // An enum name this build doesn't know (valueOf).
+            // An enum name this build doesn't know (valueOf), or a number that isn't one.
+            throw BackupFormatException("Malformed backup contents: ${e.message}")
+        } catch (e: IllegalStateException) {
+            // kotlinx's JsonPrimitive.boolean on a non-boolean.
             throw BackupFormatException("Malformed backup contents: ${e.message}")
         }
     }
 
-    private fun exercise(o: JSONObject) = Exercise(
+    private fun exercise(o: JsonObject) = Exercise(
         id = o.getLong("id"), name = o.getString("name"),
         primaryMuscle = MuscleGroup.valueOf(o.getString("primaryMuscle")),
         secondaryMuscles = o.getJSONArray("secondaryMuscles").toMuscleGroups(),
@@ -170,22 +224,22 @@ object BackupJsonParser {
         isAsymmetric = o.optBoolean("isAsymmetric", false),
     )
 
-    private fun location(o: JSONObject) = KnownLocation(
+    private fun location(o: JsonObject) = KnownLocation(
         id = o.getLong("id"), name = o.getString("name"),
         latitude = o.getDouble("latitude"), longitude = o.getDouble("longitude"),
     )
 
-    private fun exclusion(o: JSONObject) = LocationExcludedExercise(
+    private fun exclusion(o: JsonObject) = LocationExcludedExercise(
         locationId = o.getLong("locationId"), exerciseId = o.getLong("exerciseId"),
     )
 
-    private fun session(o: JSONObject) = WorkoutSession(
+    private fun session(o: JsonObject) = WorkoutSession(
         id = o.getLong("id"), locationId = o.longOrNull("locationId"),
         startTime = o.getLong("startTime"), endTime = o.longOrNull("endTime"),
         stravaActivityId = o.longOrNull("stravaActivityId"),
     )
 
-    private fun set(o: JSONObject) = WorkoutSet(
+    private fun set(o: JsonObject) = WorkoutSet(
         id = o.getLong("id"), sessionId = o.getLong("sessionId"), exerciseId = o.getLong("exerciseId"),
         setNumber = o.getInt("setNumber"), targetWeight = o.floatVal("targetWeight"),
         targetReps = o.getInt("targetReps"), actualReps = o.intOrNull("actualReps"),
@@ -194,7 +248,7 @@ object BackupJsonParser {
         circuitId = o.intOrNull("circuitId"),
     )
 
-    private fun profile(o: JSONObject) = UserProfile(
+    private fun profile(o: JsonObject) = UserProfile(
         id = o.getLong("id"), sex = Sex.valueOf(o.getString("sex")),
         strengthLevel = StrengthLevel.valueOf(o.getString("strengthLevel")),
         weightUnit = WeightUnit.valueOf(o.getString("weightUnit")),
@@ -202,22 +256,22 @@ object BackupJsonParser {
         preferredRepMin = o.intOrNull("preferredRepMin"), preferredRepMax = o.intOrNull("preferredRepMax"),
     )
 
-    private fun baseline(o: JSONObject) = BaselineOverride(
+    private fun baseline(o: JsonObject) = BaselineOverride(
         id = o.getLong("id"), sessionId = o.longOrNull("sessionId"),
         muscleGroup = MuscleGroup.valueOf(o.getString("muscleGroup")),
         baselineWeight = o.floatVal("baselineWeight"), asOf = o.getLong("asOf"),
         reason = BaselineChangeReason.valueOf(o.getString("reason")),
     )
 
-    private fun hurt(o: JSONObject) = ExerciseHurtState(
+    private fun hurt(o: JsonObject) = ExerciseHurtState(
         exerciseId = o.getLong("exerciseId"), isHurt = o.getBoolean("isHurt"), asOf = o.getLong("asOf"),
     )
 
-    private fun savedWorkout(o: JSONObject) = SavedWorkout(
+    private fun savedWorkout(o: JsonObject) = SavedWorkout(
         id = o.getLong("id"), name = o.getString("name"), createdAt = o.getLong("createdAt"),
     )
 
-    private fun savedWorkoutExercise(o: JSONObject) = SavedWorkoutExercise(
+    private fun savedWorkoutExercise(o: JsonObject) = SavedWorkoutExercise(
         id = o.getLong("id"), workoutId = o.getLong("workoutId"), exerciseId = o.getLong("exerciseId"),
         position = o.getInt("position"), reps = o.intOrNull("reps"),
         sets = o.optInt("sets", 3), circuitId = o.intOrNull("circuitId"),

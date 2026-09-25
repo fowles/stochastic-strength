@@ -2,6 +2,7 @@ package io.github.fowles.stochastic_strength.domain.strava
 
 import io.github.fowles.stochastic_strength.data.seed.ExerciseLibrary
 import io.github.fowles.stochastic_strength.domain.GoldenFixtures
+import io.github.fowles.stochastic_strength.domain.assertJsonEquivalent
 import org.junit.Assert.fail
 import org.junit.Test
 
@@ -25,7 +26,7 @@ class StravaJsonBuilderTest {
                 GoldenFixtures.stravaSession(), GoldenFixtures.stravaSets(), GoldenFixtures.stravaNames(),
             )
             val golden = java.io.File("src/test/resources/golden/strava.json").readText()
-            org.junit.Assert.assertEquals(org.json.JSONObject(golden).toString(), org.json.JSONObject(built).toString())
+            assertJsonEquivalent(golden, built)
         } finally {
             java.util.TimeZone.setDefault(previous)
         }
