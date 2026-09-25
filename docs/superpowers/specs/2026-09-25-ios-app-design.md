@@ -271,3 +271,15 @@ moving the workout controller into the container.
      so the same test sources compile and run in both trees without ever being their own source
      set. `:ui:iosSimulatorArm64Test` runs commonTest + iosTest (`StoredTokensDecodingTest`) + the
      `uiTest` directory — 61 tests.
+7. **3a Simulator pass (iPhone 17, iOS 26.5), 2026-09-25.** Passed: fresh install seeds the library;
+   profile setup; the location prompt, then the simulated fix geocoded to "San Francisco, CA"; the
+   notification prompt on plan preview; a set logged, the rest counting down, the rest running out
+   into the next set (the haptic path runs; the Simulator has no haptics); terminate mid-rest →
+   relaunch lands in the rest with the right time left; End workout → Save → Done summary;
+   History, calendar and the exercise chart render; About shows "Version 5.1 (build 51)". The edge
+   back-swipe **does** reach `NavigationBackHandler` with CMP 1.12.1's default configuration: it
+   pops ordinary screens, is swallowed mid-set, and shows the saved-workout editor's discard
+   confirm. **Not met:** the saved-workout editor's unsaved edits do not survive a terminate —
+   the relaunch opens at Home. Compose Multiplatform on iOS does not persist `SavedStateHandle`
+   (or the back stack) across process death, so the Android process-death restore has no iOS
+   counterpart yet; tracked in `CLAUDE_TODO.md`, not fixed in 3a.
