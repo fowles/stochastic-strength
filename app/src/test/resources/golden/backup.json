@@ -49,7 +49,7 @@
         "name": "Plank \"hold\" \\ é",
         "isAsymmetric": true,
         "equipment": "BODYWEIGHT",
-        "isUnilateral": false,
+        "isUnilateral": true,
         "id": 2
       }
     ],
@@ -126,23 +126,44 @@
         "actualReps": null
       }
     ],
-    "userProfile": [{
-      "preferredRepMax": null,
-      "strengthLevel": "MEDIUM",
-      "sex": "FEMALE",
-      "id": 1,
-      "preferredRepMin": 6,
-      "weightUnit": "LBS",
-      "preferredExerciseCount": 4
-    }],
-    "baselineOverrides": [{
-      "reason": "INITIAL",
-      "baselineWeight": 61.25,
-      "asOf": 1756000000000,
-      "muscleGroup": "CHEST",
-      "id": 5,
-      "sessionId": null
-    }]
+    "userProfile": [
+      {
+        "preferredRepMax": null,
+        "strengthLevel": "MEDIUM",
+        "sex": "FEMALE",
+        "id": 1,
+        "preferredRepMin": 6,
+        "weightUnit": "LBS",
+        "preferredExerciseCount": 4
+      },
+      {
+        "preferredRepMax": 12,
+        "strengthLevel": "MEDIUM",
+        "sex": "MALE",
+        "id": 2,
+        "preferredRepMin": null,
+        "weightUnit": "KG",
+        "preferredExerciseCount": null
+      }
+    ],
+    "baselineOverrides": [
+      {
+        "reason": "INITIAL",
+        "baselineWeight": 61.25,
+        "asOf": 1756000000000,
+        "muscleGroup": "CHEST",
+        "id": 5,
+        "sessionId": null
+      },
+      {
+        "reason": "PROGRESSION",
+        "baselineWeight": 82.5,
+        "asOf": 1757000950000,
+        "muscleGroup": "QUADS",
+        "id": 6,
+        "sessionId": 10
+      }
+    ]
   },
   "dbVersion": 21,
   "format": "stochastic-strength-backup",

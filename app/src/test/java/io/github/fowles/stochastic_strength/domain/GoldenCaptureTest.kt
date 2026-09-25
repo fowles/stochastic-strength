@@ -11,11 +11,16 @@ class GoldenCaptureTest {
     @Test
     fun capture() {
         // Strava's utc_offset depends on the zone; pin one with DST so the offset is non-trivial.
-        TimeZone.setDefault(TimeZone.getTimeZone("America/New_York"))
-        val dir = File("src/test/resources/golden").apply { mkdirs() }
-        File(dir, "backup.json").writeText(BackupJsonBuilder.build(GoldenFixtures.backup()))
-        File(dir, "strava.json").writeText(
-            StravaJsonBuilder().build(GoldenFixtures.stravaSession(), GoldenFixtures.stravaSets(), GoldenFixtures.stravaNames())
-        )
+        val previousDefault = TimeZone.getDefault()
+        try {
+            TimeZone.setDefault(TimeZone.getTimeZone("America/New_York"))
+            val dir = File("src/test/resources/golden").apply { mkdirs() }
+            File(dir, "backup.json").writeText(BackupJsonBuilder.build(GoldenFixtures.backup()))
+            File(dir, "strava.json").writeText(
+                StravaJsonBuilder().build(GoldenFixtures.stravaSession(), GoldenFixtures.stravaSets(), GoldenFixtures.stravaNames())
+            )
+        } finally {
+            TimeZone.setDefault(previousDefault)
+        }
     }
 }
