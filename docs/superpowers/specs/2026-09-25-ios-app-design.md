@@ -217,7 +217,7 @@ Signing, a physical device, TestFlight and the provisioned HealthKit entitlement
 iPad, landscape, localization; `ASWebAuthenticationSession` unless the custom-scheme redirect fails;
 moving the workout controller into the container.
 
-## 6. Amendments found while planning/executing 3a
+## 6. Amendments found while planning/executing 3a and 3b
 
 1. `Logger` stays a `fun interface`, not a plain `interface`: `warn(tag, message, throwable =
    null)` has a default body that falls back to `info(tag, "$message: $throwable")`, so the
@@ -377,3 +377,69 @@ moving the workout controller into the container.
     running — it depends on `WorkoutKeepAlive` having begun the session. The frozen-timer knock-ons
     (late second `rest-over`, Live Activity end-date jump) do not arise; no `:core` wall-clock
     change and no CLAUDE_TODO entry are needed. Task 9 Step 1.2 expects the timer to keep running.
+18. **`IosApp.send(action: String)` replaces §3's `IosApp.send(WorkoutCommand)`.** The intent
+    carries a Kotlin-owned button id (`LiveActivityButtons`), mapped by `commandForButton`, keeping
+    sealed types out of Swift (amendment 9). One `WorkoutButtonIntent` serves every button.
+19. **The rest Live Activity carries Skip**, matching the Android notification (§3's button list
+    omitted it).
+20. **`WorkoutNotificationState.Resting` has no end time**, so iOS derives one per tick
+    (now + remaining) and treats ends within 2 s (`COUNTDOWN_TOLERANCE_MS`) as the same countdown,
+    in both the rest alarm and the Live Activity. `:core` is unchanged.
+21. **The Health workout begins at the open session's `startTime`** (read from the database), and a
+    resumed session with nothing recovered gets a new HealthKit session when its controller goes
+    live — the reconcile table's "(or start one)".
+22. **The widget extension also compiles `iosApp/Shared/WorkoutButtonIntent.swift`**, with a
+    per-target `WorkoutCommandSink` (the extension's is a no-op). No App Group: Task 7 confirmed in
+    the Simulator that a `LiveActivityIntent`'s `perform()` runs in the app's process, so the app's
+    sink reaches `IosApp.send` directly. `MARKETING_VERSION`/`CURRENT_PROJECT_VERSION` moved to
+    `project.yml`'s top-level settings, shared by both targets.
+23. **Accepted edges of the startup reconcile** (not hit in the 3b pass):
+    - The collectors start only after reconcile (≤ 5 s), so a resumed session that finishes at once
+      (the process died in its final rest) can emit `SessionEnd.Saved` before `WorkoutKeepAlive`
+      subscribes; the adopted HealthKit session is then not saved, and the next launch's reconcile
+      discards it.
+    - A HealthKit recovery answer arriving after the 5 s timeout is accepted as a rare edge:
+      `HealthKitWorkout` still adopts the recovered session although reconcile already decided
+      `recovered=false`, so with no resumable session the stale session stays active and the next
+      workout reuses it instead of beginning a new one — its Health workout gets the dead session's
+      start date.
+24. **3b Simulator pass (iPhone 17, iOS 26.5), 2026-09-25.** Q1 was "yes", so nothing is deferred to
+    sub-project 4 on entitlement grounds; the device-only checks (Q2's background-mode key, real
+    haptics) stay with sub-project 4. Screenshots and the full results table are in
+    `.superpowers/sdd/2026-09-25-ios-app-3b/task-9-report.md`. **Passed:**
+    - Fresh install (uninstalled, then launched): on the first plan preview the notification prompt
+      appeared, then the Health access sheet ("Workouts" write), in that order.
+    - Lock mid-rest: the Live Activity counted the rest down on the lock screen, and at zero a
+      "Rest over" banner labeled **TIME SENSITIVE** arrived; the Live Activity had already moved to
+      the next set (the in-app timer kept running while locked, spike Q7). After unlock the app was
+      on that set.
+    - Foreground rest running out: no banner (screenshots across the rest end).
+    - Live Activity buttons on the lock screen: **2-4 more** logged the set (row in `workout_sets`,
+      app in sync after unlock), **Skip** ended the rest, warmup **Done** advanced Warm-up 1 → 2 of 3
+      (the app showed warm-up 2), timed-set **Start** started the plank countdown (and the plank
+      then logged into a rest). The **Dynamic Island** works on the iPhone 17 Simulator: compact
+      view (timer icon + countdown) on the Home screen, long-press expands it with the buttons;
+      **Skip** and **5+ more** from the expanded island both acted (the latter logged RIR 5+).
+    - Save: `workout saved to Health`; Health → Workouts → Show All Data listed a
+      **Traditional Strength Training** workout, 3:25:57–3:32:25 PM (6m 28s), Source
+      "Stochastic Strength", Indoor — the session's exact start and end; the Live Activity was gone.
+    - Discard: `workout session discarded`; the session and its sets were deleted; no new Health
+      workout and no rest notification followed.
+    - Kill mid-rest (`simctl terminate`, then lock): the rest-over arrived on time with the process
+      dead. The process was relaunched in the background ~16 s after the kill, before the app was
+      opened (cause not identified — it coincided with answering the system's "continue to allow
+      Live Activities?" prompt on the lock screen); that launch logged `StartupReconcile: resumable=true recovered=true`.
+      Opening the app then landed in the workout (Set 2, the rest having run out), one Live
+      Activity, and Save produced exactly one new Health workout (2m 36s).
+    - Dead-process limit (§3): after the kill, Skip on the leftover Live Activity did nothing; the
+      activity froze at 0:00 when the rest ran out, until the app was opened.
+    - Reconcile without a resumable session: a leftover HealthKit session from a previous install
+      on the fresh install, and — deliberately — a killed mid-rest session whose stored plan was
+      deleted from the database before relaunch both logged `resumable=false recovered=true`
+      followed by `workout session discarded`; in the second case the Live Activity was gone, the
+      pending rest-over never fired, the session was closed as an orphan, and Health gained no
+      workout.
+    **Observed, not failed:** the first lock-screen render after allowing Live Activities showed a
+    countdown ~40 s short (0:36 where ~1:18 was due) once; every later reading matched the real end.
+    A `rest-over` delivered in the foreground (banner hidden) still appeared later in the lock-screen
+    notification list — logged in `CLAUDE_TODO.md`.

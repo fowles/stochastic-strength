@@ -33,8 +33,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 # :androidApp instrumented tests (Tink token store only; requires connected device/emulator)
 ./gradlew :androidApp:connectedDebugAndroidTest
 
-# iOS app (XcodeGen; needs `brew install xcodegen`); builds the Kotlin framework via Gradle
+# iOS app (XcodeGen; needs `brew install xcodegen`); builds the Kotlin framework via Gradle, and
+# the StochasticStrengthLiveActivity widget extension embedded in the app
 cd iosApp && xcodegen && xcodebuild -project StochasticStrength.xcodeproj -scheme StochasticStrength -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.5' -derivedDataPath build/DerivedData build
+
+# iOS app log (os.Logger, incl. HealthWorkout / StartupReconcile lines) from the booted Simulator
+xcrun simctl spawn booted log stream --level debug --predicate 'subsystem == "io.github.fowles.stochastic-strength"'
 
 # Run a single test class
 ./gradlew :core:jvmTest --tests "*WorkoutPlannerTest"
@@ -60,7 +64,10 @@ compile and run the same test sources. Room-backed ViewModel tests and the backu
 live in `ui/src/androidDeviceTest`. `ui/src/iosTest` holds `StoredTokensDecodingTest` (the
 Keychain itself is unreachable from an unsigned Kotlin/Native test executable — `SecItemAdd` fails
 `errSecNotAvailable` — so `KeychainTokenVault`'s JSON decode is pulled out into a pure function and
-tested that way). `androidApp/src/androidTest` holds only the Tink-backed `StravaTokenStoreTest`.
+tested that way), `BridgeLoggerTest`, and the iOS keep-alive decisions as pure functions:
+`WorkoutKeepAliveTest`, `RestAlarmStepTest`, `LiveActivityContentTest`, `StartupReconcileTest`
+(HealthKit, UserNotifications and ActivityKit themselves are verified only in the Simulator).
+`androidApp/src/androidTest` holds only the Tink-backed `StravaTokenStoreTest`.
 
 ## Version control
 
@@ -103,24 +110,29 @@ compiling for iOS (`./gradlew :ui:compileKotlinIosSimulatorArm64`). ViewModels a
 `ViewModel`s built through the `containerViewModel { container -> ... }` helper in `ui/App.kt`
 (reading the `AppContainer` via `LocalAppContainer`) — there is no `application as
 StochasticStrengthApp` anywhere. `UiPlatform` is the small per-platform surface `:ui` needs:
-haptics, permissions, `sendToBackground` (mid-set Back → `moveTaskToBack`; a no-op on iOS, so the
-same swipe is simply swallowed there — the Home gesture is the only way out mid-set), `versionName`,
-`buildNumber`, `dynamicColorScheme`. **`:androidApp`** holds everything that must stay Android-only:
+haptics, permissions (`Location`, `WorkoutInBackground`), `sendToBackground` (mid-set Back →
+`moveTaskToBack`; a no-op on iOS, so the same swipe is simply swallowed there — the Home gesture is
+the only way out mid-set), `versionName`, `buildNumber`, `dynamicColorScheme`.
+**`:androidApp`** holds everything that must stay Android-only:
 `MainActivity`, `StochasticStrengthApp`, `StravaCallbackActivity`, `DebugSeeder`, the notification
 service/receiver, and the Android implementations (`TokenVault`, `StravaNotifier`,
 `StravaCredentials`, `Logger`, `LocationProvider`, `UiPlatform`). Package
 `io.github.fowles.stochastic_strength`; min SDK 33, target 36. **`iosApp/`** is an XcodeGen project
-— `project.yml` is the source of truth; the generated `.xcodeproj` and `App/Info.plist` are
-gitignored — with a thin SwiftUI shell (`StochasticStrengthApp.swift`: `@main` App, `AppDelegate`
-calling `IosApp.shared.start(bridge:)`, `ComposeView` hosting `IosApp.shared.mainViewController()`,
-and `SwiftBridgeImpl` wrapping `os.Logger`) whose `preBuildScripts` phase runs
-`:ui:embedAndSignAppleFrameworkForXcode` to produce the static `StochasticStrengthKit` framework
-that `:ui` builds. All iOS platform logic is Kotlin, in `:ui` `iosMain`
-(`io.github.fowles.stochastic_strength.ios`: `IosApp`, `IosUiPlatform`, `IosLocationProvider`,
-`KeychainTokenVault`, `LoggingStravaNotifier`) — Swift exists only where there is no ObjC API
-(`os.Logger`), reached through the one `SwiftBridge` interface Swift implements and passes to
-`IosApp.start`. `IosApp.start` is the iOS twin of `StochasticStrengthApp.onCreate`: it builds the
-`AppContainer` (database = `buildAppDatabase()` from `:core` `iosMain`, `iosMain` mirroring
+— `project.yml` is the source of truth; the generated `.xcodeproj`, `Info.plist`s and
+entitlements are gitignored — with a thin SwiftUI shell (`StochasticStrengthApp.swift`: `@main`
+App, `AppDelegate` calling `IosApp.shared.start(bridge:)`, `ComposeView` hosting
+`IosApp.shared.mainViewController()`, and `SwiftBridgeImpl` wrapping `os.Logger` and
+`ActivityKitPresenter`) whose `preBuildScripts` phase runs `:ui:embedAndSignAppleFrameworkForXcode`
+to produce the static `StochasticStrengthKit` framework that `:ui` builds. All iOS platform logic
+is Kotlin, in `:ui` `iosMain` (`io.github.fowles.stochastic_strength.ios`: `IosApp`,
+`IosUiPlatform`, `IosLocationProvider`, `KeychainTokenVault`, `LoggingStravaNotifier`,
+`HealthWorkoutSession`, `HealthKitWorkout`, `WorkoutKeepAlive`, `Countdown`,
+`RestAlarmCollector`, `UserNotificationsRestAlarm`, `LiveActivity`, `StartupReconcile`) — Swift
+exists only where there is no ObjC API (`os.Logger`, ActivityKit, App Intents, the widget
+extension), reached through the one `SwiftBridge` interface (`logInfo`/`logWarn` +
+`liveActivities: LiveActivityPresenter`) Swift implements and passes to `IosApp.start`.
+`IosApp.start` is the iOS twin of `StochasticStrengthApp.onCreate`: it builds the `AppContainer`
+(database = `buildAppDatabase()` from `:core` `iosMain`, `iosMain` mirroring
 `androidMain`'s own builder) and runs `container.start()` synchronously before
 `mainViewController()` can be called. Build-time values (app version, Strava client id/secret)
 reach this Kotlin as the generated `io.github.fowles.stochastic_strength.ios.IosBuildConfig`
@@ -135,6 +147,30 @@ from `StochasticStrengthApp.onCreate`, followed by the backfill and an app-scope
 starts `WorkoutNotificationService` on each null→live `notificationState` transition. Shared code
 uses `Decimal.format` (never `String.format`), `nowMs()` (never `System.currentTimeMillis()`),
 kotlinx-datetime, kotlinx-serialization-json's tree API, and Ktor — never platform-only APIs.
+
+**Keeping a workout alive on iOS.** `IosApp.start` first reconciles what a dead process left
+(`StartupReconcile`: with a resumable session the recovered HealthKit session, the Live Activity and
+a pending `rest-over` are adopted; without one they are discarded, ended and cancelled), then starts
+three collectors on `WorkoutSessionBus`, all on `applicationScope` with `Dispatchers.Main`:
+`WorkoutKeepAlive` (an `HKWorkoutSession` begun when the workout goes live, saved to Health on
+`SessionEnd.Saved`, discarded on `SessionEnd.Discarded` — the running session is what keeps the
+process alive when locked), `RestAlarmCollector` (one time-sensitive local notification, id
+`rest-over`, scheduled on entering a rest and cancelled on leaving it; `ForegroundNotificationPolicy`
+hides only it in the foreground) and `LiveActivityCollector` (a flat `LiveActivityContent` for
+`SwiftBridge.liveActivities`; countdowns are end dates, and ticks within `COUNTDOWN_TOLERANCE_MS`
+are the same countdown, so ActivityKit sees only real changes). Their decisions are pure functions
+tested in `ui/src/iosTest`; the HealthKit/UserNotifications/ActivityKit glue is thin and verified only
+in the Simulator — the unsigned Kotlin/Native test executable reaches no entitlement-gated service.
+`WorkoutSessionBus.sessionEnded` (`Saved(startMs, endMs)` | `Discarded`, emitted by `finishWorkout`
+and `discardWorkout`) exists for iOS; Android ignores it. `AppPermission.WorkoutInBackground` is
+POST_NOTIFICATIONS on Android and notifications + Health on iOS. The Live Activity renders in the
+`StochasticStrengthLiveActivity` widget extension (`iosApp/LiveActivity/`), which links no Kotlin:
+`iosApp/Shared/` (`WorkoutActivityAttributes`, `WorkoutButtonIntent`) compiles into both targets and
+each target has its own `WorkoutCommandSink` — the app's calls `IosApp.send(action:)` with a Kotlin
+`LiveActivityButtons` id, the extension's is a no-op, since a `LiveActivityIntent` performs in the
+app's process. **Known limit:** the controller lives in `WorkoutViewModel`, so after a process death
+with a background relaunch no controller exists until the app is opened; Live Activity buttons
+pressed then are dropped (the rest notification still fires, and opening the app resumes the session).
 
 ```
 core/src/commonMain/.../
