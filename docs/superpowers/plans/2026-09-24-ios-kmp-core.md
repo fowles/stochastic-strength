@@ -104,7 +104,7 @@ Golden files are produced by the **current** code so later tasks can prove outpu
   `GoldenFixtures.stravaSets(): List<WorkoutSet>`, `GoldenFixtures.stravaNames(): Map<Long, String>`;
   golden files at `src/test/resources/golden/{backup,strava}.json` (moved to `core/src/jvmTest/resources/golden/` in Task 11).
 
-- [ ] **Step 1: Write the fixtures.** They must exercise every field, nulls, enums, negative-free
+- [x] **Step 1: Write the fixtures.** They must exercise every field, nulls, enums, negative-free
   fractional floats, and a Strava set with and without `durationSeconds`, with and without weight.
 
 ```kotlin
@@ -185,7 +185,7 @@ If a constructor parameter name differs from the model (e.g. `WorkoutBackup.FORM
 `UserProfile` fields), read the model file and match it — the point is *every field populated at least
 once with a non-default and once with null where nullable*. Do not change any model.
 
-- [ ] **Step 2: Write the capture test** — it writes the golden files when they're missing and
+- [x] **Step 2: Write the capture test** — it writes the golden files when they're missing and
   otherwise asserts nothing (it is deleted in Task 5 once the comparison tests exist).
 
 ```kotlin
@@ -212,22 +212,22 @@ class GoldenCaptureTest {
 }
 ```
 
-- [ ] **Step 3: Run it and inspect the files**
+- [x] **Step 3: Run it and inspect the files**
 
 Run: `./gradlew :app:testDebugUnitTest --tests "*GoldenCaptureTest"`
 Expected: PASS; `app/src/test/resources/golden/backup.json` contains `"format"`, all ten `tables`
 keys; `strava.json` contains `"utc_offset":-14400` (EDT in September) and three `sets`.
 
-- [ ] **Step 4: Capture the Compose skippability baseline**
+- [x] **Step 4: Capture the Compose skippability baseline**
 
 Run: `./gradlew :app:compileDebugKotlin --rerun-tasks && cp app/build/compose_reports/app-composables.txt docs/superpowers/plans/2026-09-24-ios-kmp-core-baseline-composables.txt`
 Expected: file exists and contains `restartable skippable` lines.
 
-- [ ] **Step 5: Record the current test counts** (for the final report) by running
+- [x] **Step 5: Record the current test counts** (for the final report) by running
   `./gradlew :app:testDebugUnitTest :app:connectedDebugAndroidTest` and noting the totals from
   `app/build/reports/tests/*/index.html` in the commit message body.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 jj commit -m "test: record golden backup/Strava JSON and compose report before KMP
@@ -252,7 +252,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 - Produces: module `:core` with source sets `commonMain`, `androidMain`, `jvmMain`, `iosMain`,
   `commonTest`, `jvmTest`, `androidDeviceTest`.
 
-- [ ] **Step 1: Move the module directory and fix references**
+- [x] **Step 1: Move the module directory and fix references**
 
 ```bash
 mv app androidApp
@@ -264,13 +264,13 @@ Update every hit that means the module directory. Known: `.gitignore` (`/app/src
 → `/androidApp/src/test/resources/backtest/`), `CLAUDE.md` (leave for Task 16), memory files (not in repo — skip).
 Historical docs under `docs/superpowers/` are not updated.
 
-- [ ] **Step 2: `settings.gradle.kts`** — replace `include(":app")` with:
+- [x] **Step 2: `settings.gradle.kts`** — replace `include(":app")` with:
 
 ```kotlin
 include(":androidApp", ":core")
 ```
 
-- [ ] **Step 3: Version catalog** — add to `gradle/libs.versions.toml`:
+- [x] **Step 3: Version catalog** — add to `gradle/libs.versions.toml`:
 
 ```toml
 [versions]
@@ -299,7 +299,7 @@ room = { id = "androidx.room", version.ref = "room" }
 (Merge into the existing sections; don't duplicate section headers. If `androidx.test:runner:1.7.0`
 doesn't resolve, use the newest stable from `https://dl.google.com/android/maven2/androidx/test/runner/maven-metadata.xml`.)
 
-- [ ] **Step 4: Root `build.gradle.kts`** — add the three new plugins `apply false`:
+- [x] **Step 4: Root `build.gradle.kts`** — add the three new plugins `apply false`:
 
 ```kotlin
 plugins {
@@ -312,7 +312,7 @@ plugins {
 }
 ```
 
-- [ ] **Step 5: Create `core/build.gradle.kts`** (Room is wired in Task 11 when the entities arrive)
+- [x] **Step 5: Create `core/build.gradle.kts`** (Room is wired in Task 11 when the entities arrive)
 
 ```kotlin
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
@@ -362,10 +362,10 @@ kotlin {
 If `compilerOptions` is not accepted inside `android {}` for this AGP, delete that line (AGP's default
 for the KMP android target is fine) — the app's `compileOptions` stays Java 11.
 
-- [ ] **Step 6: Depend on `:core` from the app** — in `androidApp/build.gradle.kts` `dependencies {}` add
+- [x] **Step 6: Depend on `:core` from the app** — in `androidApp/build.gradle.kts` `dependencies {}` add
   `implementation(project(":core"))`.
 
-- [ ] **Step 7: Write the failing common test** `core/src/commonTest/kotlin/io/github/fowles/stochastic_strength/util/TimeTest.kt`
+- [x] **Step 7: Write the failing common test** `core/src/commonTest/kotlin/io/github/fowles/stochastic_strength/util/TimeTest.kt`
 
 ```kotlin
 package io.github.fowles.stochastic_strength.util
@@ -385,7 +385,7 @@ class TimeTest {
 Run: `./gradlew :core:jvmTest`
 Expected: FAIL — `Unresolved reference: nowMs`.
 
-- [ ] **Step 8: Implement** `core/src/commonMain/kotlin/io/github/fowles/stochastic_strength/util/Time.kt`
+- [x] **Step 8: Implement** `core/src/commonMain/kotlin/io/github/fowles/stochastic_strength/util/Time.kt`
 
 ```kotlin
 package io.github.fowles.stochastic_strength.util
@@ -396,13 +396,13 @@ import kotlin.time.Clock
 fun nowMs(): Long = Clock.System.now().toEpochMilliseconds()
 ```
 
-- [ ] **Step 9: Verify everything builds and passes on all targets**
+- [x] **Step 9: Verify everything builds and passes on all targets**
 
 Run: `./gradlew :core:jvmTest :core:iosSimulatorArm64Test :androidApp:assembleDebug :androidApp:testDebugUnitTest`
 Expected: all PASS / BUILD SUCCESSFUL. Then `./gradlew :androidApp:connectedDebugAndroidTest` — PASS
 (nothing moved yet, so the counts match Task 1's).
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```bash
 jj commit -m "build: rename :app to :androidApp and add an empty KMP :core module
@@ -430,7 +430,7 @@ values (random doubles, widened floats, grid weights, edge cases) with zero mism
 - Produces: `object Decimal { fun format(value: Double, places: Int): String; fun format(value: Float, places: Int): String }`
   in `io.github.fowles.stochastic_strength.util`. Output always uses `.` as the separator.
 
-- [ ] **Step 1: Write the failing common test** (values generated by Java's `String.format`)
+- [x] **Step 1: Write the failing common test** (values generated by Java's `String.format`)
 
 ```kotlin
 package io.github.fowles.stochastic_strength.util
@@ -469,7 +469,7 @@ class DecimalTest {
 
 Run: `./gradlew :core:jvmTest --tests "*DecimalTest"` — Expected: FAIL (`Unresolved reference: Decimal`).
 
-- [ ] **Step 2: Write the JVM property test** — `String.format` is the arbiter; never loosen this test.
+- [x] **Step 2: Write the JVM property test** — `String.format` is the arbiter; never loosen this test.
 
 ```kotlin
 package io.github.fowles.stochastic_strength.util
@@ -498,7 +498,7 @@ class DecimalMatchesJavaTest {
 }
 ```
 
-- [ ] **Step 3: Implement** `core/src/commonMain/kotlin/io/github/fowles/stochastic_strength/util/Decimal.kt`
+- [x] **Step 3: Implement** `core/src/commonMain/kotlin/io/github/fowles/stochastic_strength/util/Decimal.kt`
 
 ```kotlin
 package io.github.fowles.stochastic_strength.util
@@ -566,14 +566,14 @@ object Decimal {
 }
 ```
 
-- [ ] **Step 4: Run on JVM and on the iOS simulator**
+- [x] **Step 4: Run on JVM and on the iOS simulator**
 
 Run: `./gradlew :core:jvmTest --tests "*Decimal*" :core:iosSimulatorArm64Test`
 Expected: PASS on both. If only iOS fails, print `x.toString()` for the failing case in the test
 message: Kotlin/Native's `Double.toString` must yield shortest-round-trip digits; if it does not,
 fix `shortestDigits` for Native (never the expectations).
 
-- [ ] **Step 5: Replace the call sites** (androidApp, soon-to-move code only; UI files keep `String.format` until sub-project 2)
+- [x] **Step 5: Replace the call sites** (androidApp, soon-to-move code only; UI files keep `String.format` until sub-project 2)
 
 | File:line | Old | New |
 |---|---|---|
@@ -590,13 +590,13 @@ with `nowMs()` (`import io.github.fowles.stochastic_strength.util.nowMs`). Verif
 Run: `grep -rn 'System.currentTimeMillis\|\.format(' androidApp/src/main/java/io/github/fowles/stochastic_strength/{domain,data} androidApp/src/main/java/io/github/fowles/stochastic_strength/ui/workout/WorkoutSessionController.kt | grep -v 'WeightFormatter.format\|dateFormat.format\|DateTimeFormatter'`
 Expected: no output. (`StravaTokenStore` is rewritten in Task 7 — replace its call too.)
 
-- [ ] **Step 6: Run the affected suites**
+- [x] **Step 6: Run the affected suites**
 
 Run: `./gradlew :androidApp:testDebugUnitTest :core:jvmTest`
 Expected: PASS — in particular `WeightFormatterTest`, `WeightFormatterDiffersOnGridTest`,
 `PrescriptionTraceTest`, `StravaDescriptionTest`, `BeliefScoreTest`.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 jj commit -m "refactor: common Decimal.format and nowMs replace String.format and currentTimeMillis
@@ -625,7 +625,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
   `HistoryRows.workoutDays(startTimesMs: List<Long>, zone: TimeZone): Set<LocalDate>`,
   `HistoryRows.buildRows(dates: List<LocalDate>)`, `HistoryRows.firstRowIndexForDate(rows, date: LocalDate)`.
 
-- [ ] **Step 1: Convert `HistoryRows.kt`**
+- [x] **Step 1: Convert `HistoryRows.kt`**
 
 ```kotlin
 package io.github.fowles.stochastic_strength.domain.history
@@ -673,21 +673,21 @@ object HistoryRows {
 
 (If `LocalDate.yearMonth` is not the 0.8.0 spelling, use `YearMonth(date.year, date.month)`.)
 
-- [ ] **Step 2: Update `HistoryRowsTest`** — replace `java.time.LocalDate.of(y, m, d)` with
+- [x] **Step 2: Update `HistoryRowsTest`** — replace `java.time.LocalDate.of(y, m, d)` with
   `kotlinx.datetime.LocalDate(y, m, d)`, `YearMonth.of(y, m)` with `kotlinx.datetime.YearMonth(y, m)`,
   and `ZoneId.of("…")` with `TimeZone.of("…")`. Keep every assertion's meaning unchanged.
 
 Run: `./gradlew :androidApp:testDebugUnitTest --tests "*HistoryRowsTest"` — Expected: FAIL to compile until
 Step 3 fixes the UI callers, then PASS.
 
-- [ ] **Step 3: Convert the UI boundary** (`HistoryScreen.kt`, `HistoryViewModel.kt`, `MonthCalendar`
+- [x] **Step 3: Convert the UI boundary** (`HistoryScreen.kt`, `HistoryViewModel.kt`, `MonthCalendar`
   if it consumes these types): pass `TimeZone.currentSystemDefault()` where `ZoneId.systemDefault()`
   was passed to `HistoryRows`; where UI code needs `java.time` (e.g. `YearMonth.format`, `TextStyle`,
   the paged calendar), convert at the boundary with the JVM helpers `toJavaLocalDate()` /
   `toKotlinLocalDate()` from `kotlinx.datetime` (and `java.time.YearMonth.of(m.year, m.month.number)`
   for a `YearMonth`). The UI stays `java.time` internally until sub-project 2.
 
-- [ ] **Step 4: `PrescriptionTrace.kt`** — replace the `SimpleDateFormat("MMM d", Locale.US)` date
+- [x] **Step 4: `PrescriptionTrace.kt`** — replace the `SimpleDateFormat("MMM d", Locale.US)` date
   with a kotlinx format (same output: `Sep 7`):
 
 ```kotlin
@@ -702,7 +702,7 @@ and line 64 becomes `"last updated ${formatDay(foldedAt)}"`. Imports: `kotlin.ti
 `kotlinx.datetime.{LocalDate, TimeZone, toLocalDateTime}`, `kotlinx.datetime.format.{MonthNames, Padding, char}`.
 (If `day(...)` is spelled `dayOfMonth(...)` in 0.8.0, use that.) Remove the `java.text`/`java.util` imports.
 
-- [ ] **Step 5: `StravaJsonBuilder.kt`** — replace the `java.time` block (JSON stays org.json until Task 5):
+- [x] **Step 5: `StravaJsonBuilder.kt`** — replace the `java.time` block (JSON stays org.json until Task 5):
 
 ```kotlin
 val tz = TimeZone.currentSystemDefault()
@@ -716,7 +716,7 @@ and each set's start time: `Instant.fromEpochSeconds(it.floorDiv(1000L)).toStrin
 `DateTimeFormatter.ISO_INSTANT` for whole seconds. Imports: `kotlin.time.Instant`,
 `kotlinx.datetime.{TimeZone, offsetAt}`.
 
-- [ ] **Step 6: Run the affected tests and the golden comparison**
+- [x] **Step 6: Run the affected tests and the golden comparison**
 
 Add to `androidApp/src/test/java/io/github/fowles/stochastic_strength/domain/strava/StravaJsonBuilderTest.kt`:
 
@@ -744,7 +744,7 @@ by the same library into the same `HashMap` order.)
 Run: `./gradlew :androidApp:testDebugUnitTest --tests "*HistoryRowsTest" --tests "*PrescriptionTraceTest" --tests "*StravaJsonBuilderTest"`
 Expected: PASS. Then the full `:androidApp:testDebugUnitTest` — PASS.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 jj commit -m "refactor: kotlinx-datetime replaces java.time in history, trace and Strava JSON
@@ -774,7 +774,7 @@ hash order, so the gate is semantic equality, never byte equality.
   `StravaJsonBuilder().build(session, sets, nameById): String`;
   test helper `assertJsonEquivalent(expected: String, actual: String)`.
 
-- [ ] **Step 1: Write the semantic JSON assertion** (`JsonAssert.kt`, test source set)
+- [x] **Step 1: Write the semantic JSON assertion** (`JsonAssert.kt`, test source set)
 
 ```kotlin
 package io.github.fowles.stochastic_strength.domain
@@ -818,7 +818,7 @@ fun assertJsonEquivalent(expected: String, actual: String) {
 }
 ```
 
-- [ ] **Step 2: Write the failing golden tests**
+- [x] **Step 2: Write the failing golden tests**
 
 `BackupGoldenTest.kt`:
 
@@ -851,7 +851,7 @@ Run: `./gradlew :androidApp:testDebugUnitTest --tests "*BackupGoldenTest" --test
 Expected: PASS already (the code is still org.json) — this is a characterization test; it must stay
 green through Step 4. Delete `GoldenCaptureTest.kt` now.
 
-- [ ] **Step 3: Rewrite `BackupJson.kt`.** The `JSONObject`-shaped shims keep the mapping code line-for-line
+- [x] **Step 3: Rewrite `BackupJson.kt`.** The `JSONObject`-shaped shims keep the mapping code line-for-line
   recognizable; only the helper section, `build`'s assembly and `parse`'s error handling change.
 
 ```kotlin
@@ -1020,7 +1020,7 @@ The two "copy unchanged" comments are literal instructions: keep those function 
 from the current file (lines 68–117 and 163–225); the shims above give them the same method names.
 Delete the `org.json` imports.
 
-- [ ] **Step 4: Convert `StravaJsonBuilder.build`'s JSON assembly** (the name table is untouched)
+- [x] **Step 4: Convert `StravaJsonBuilder.build`'s JSON assembly** (the name table is untouched)
 
 ```kotlin
 val setsArray = JsonArray(sets.map { set ->
@@ -1045,14 +1045,14 @@ return buildJsonObject {
 
 Imports: `kotlinx.serialization.json.{JsonArray, buildJsonObject, put}`; remove `org.json.*`.
 
-- [ ] **Step 5: Run**
+- [x] **Step 5: Run**
 
 Run: `./gradlew :androidApp:testDebugUnitTest`
 Expected: PASS, including `BackupGoldenTest`, `BackupJsonTest` (unit), `StravaJsonBuilderTest`.
 Then the instrumented backup tests: `./gradlew :androidApp:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=io.github.fowles.stochastic_strength.domain.backup.BackupJsonTest,io.github.fowles.stochastic_strength.domain.backup.BackupManagerTest,io.github.fowles.stochastic_strength.domain.strava.StravaJsonBuilderInstrumentedTest`
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 jj commit -m "refactor: kotlinx-serialization-json tree API replaces org.json for backup and Strava JSON
@@ -1092,7 +1092,7 @@ its companion so existing call shapes like `StravaApiClient.uploadExternalId(id)
 - `class StravaAuthException(message: String) : kotlinx.io.IOException(message)` (on the JVM
   `kotlinx.io.IOException` *is* `java.io.IOException`, so existing `catch (e: IOException)` sites still match).
 
-- [ ] **Step 1: `Logger.kt`**
+- [x] **Step 1: `Logger.kt`**
 
 ```kotlin
 package io.github.fowles.stochastic_strength.platform
@@ -1120,7 +1120,7 @@ object AndroidLogger : Logger {
 }
 ```
 
-- [ ] **Step 2: Write the failing tests.** Replace `StravaUploadBodyTest.uploadBodyIncludesExternalIdPart` with:
+- [x] **Step 2: Write the failing tests.** Replace `StravaUploadBodyTest.uploadBodyIncludesExternalIdPart` with:
 
 ```kotlin
 @Test
@@ -1210,7 +1210,7 @@ class StravaApiClientTest {
 Run: `./gradlew :androidApp:testDebugUnitTest --tests "*StravaApiClientTest" --tests "*StravaUploadBodyTest"`
 Expected: FAIL to compile (no such constructor / `buildUploadParts`).
 
-- [ ] **Step 3: Rewrite `StravaApiClient.kt`**
+- [x] **Step 3: Rewrite `StravaApiClient.kt`**
 
 ```kotlin
 package io.github.fowles.stochastic_strength.domain.strava
@@ -1381,18 +1381,18 @@ class StravaApiClient(
 }
 ```
 
-- [ ] **Step 4: Wire it.** `StravaExporter` gains a constructor parameter `private val apiClient: StravaApiClient`
+- [x] **Step 4: Wire it.** `StravaExporter` gains a constructor parameter `private val apiClient: StravaApiClient`
   and calls `apiClient.exchangeCode / refreshToken / uploadJson / pollUpload`; the static
   `StravaApiClient.buildAuthUrl` / `uploadExternalId` stay companion calls. Any `java.io.IOException`
   it throws or catches becomes `kotlinx.io.IOException`; delete the unused `java.io.File` import. In
   `StochasticStrengthApp`, pass `apiClient = StravaApiClient(StravaApiClient.defaultHttpClient(), AndroidLogger)`.
 
-- [ ] **Step 5: Run**
+- [x] **Step 5: Run**
 
 Run: `./gradlew :androidApp:testDebugUnitTest`
 Expected: PASS (all Strava tests included). `grep -rn 'okhttp3\|android.util.Log' androidApp/src/main/java/io/github/fowles/stochastic_strength/domain` → no output.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 jj commit -m "refactor: Ktor client and a Logger interface replace OkHttp and android.util.Log in Strava
@@ -1429,7 +1429,7 @@ After this task nothing under `domain/strava/` imports `android.*`, `androidx.*`
 - Produces: `StravaExporter(db, tokenStore, jsonBuilder, workoutRepository, apiClient, credentials: StravaCredentials, notifier: StravaNotifier)`;
   its public `notifyUploadResult / notifyExportCancelled / notifyExportError / recordAuthError / consumeAuthError / getAuthUrl` keep their signatures.
 
-- [ ] **Step 1: The common interfaces**
+- [x] **Step 1: The common interfaces**
 
 ```kotlin
 // TokenVault.kt
@@ -1466,7 +1466,7 @@ package io.github.fowles.stochastic_strength.domain.strava
 data class StravaCredentials(val clientId: String, val clientSecret: String)
 ```
 
-- [ ] **Step 2: Write the failing logic test** (`StravaTokenStoreLogicTest.kt`, JVM unit test)
+- [x] **Step 2: Write the failing logic test** (`StravaTokenStoreLogicTest.kt`, JVM unit test)
 
 ```kotlin
 package io.github.fowles.stochastic_strength.domain.strava
@@ -1509,7 +1509,7 @@ class StravaTokenStoreLogicTest {
 
 Run: `./gradlew :androidApp:testDebugUnitTest --tests "*StravaTokenStoreLogicTest"` — Expected: FAIL (constructor).
 
-- [ ] **Step 3: Common `StravaTokenStore`**
+- [x] **Step 3: Common `StravaTokenStore`**
 
 ```kotlin
 package io.github.fowles.stochastic_strength.domain.strava
@@ -1536,7 +1536,7 @@ class StravaTokenStore(private val vault: TokenVault) {
 }
 ```
 
-- [ ] **Step 4: `TinkTokenVault`** — today's `StravaTokenStore` body moved verbatim (same pref file
+- [x] **Step 4: `TinkTokenVault`** — today's `StravaTokenStore` body moved verbatim (same pref file
   `strava_tokens`, keyset `strava_tink_keyset` in `strava_tink_prefs`, master key
   `android-keystore://strava_token_master_key`, keys `access_token` / `refresh_token` / `expires_at`,
   `Base64.NO_WRAP`, empty associated data), reshaped to the interface:
@@ -1614,13 +1614,13 @@ class TinkTokenVault(context: Context) : TokenVault {
 }
 ```
 
-- [ ] **Step 5: `AndroidStravaNotifier`** — move `StravaExporter`'s notification-channel creation
+- [x] **Step 5: `AndroidStravaNotifier`** — move `StravaExporter`'s notification-channel creation
   (`init` block), `notifyUploadResult`, `notifyExportCancelled`, `notifyExportError` bodies verbatim
   into `class AndroidStravaNotifier(private val context: Context) : StravaNotifier` (as `uploadResult`,
   `exportCancelled`, `exportError`), with `CHANNEL_ID = "strava_export"` and `NOTIFICATION_ID = 1002`
   in its companion. It is the only place `R.drawable.ic_launcher_foreground` is referenced.
 
-- [ ] **Step 6: `StravaExporter`** — constructor becomes
+- [x] **Step 6: `StravaExporter`** — constructor becomes
   `(db, tokenStore, jsonBuilder, workoutRepository, apiClient, credentials: StravaCredentials, notifier: StravaNotifier)`;
   drop `context` and every `android.*`/`androidx.*`/`BuildConfig`/`R` import. `BuildConfig.STRAVA_CLIENT_ID`
   → `credentials.clientId`, `BuildConfig.STRAVA_CLIENT_SECRET` → `credentials.clientSecret`. Keep the
@@ -1634,7 +1634,7 @@ fun notifyExportError(details: String?) = notifier.exportError(details)
 
 `@Volatile` → `@kotlin.concurrent.Volatile` (import `kotlin.concurrent.Volatile`).
 
-- [ ] **Step 7: Wire in `StochasticStrengthApp`**
+- [x] **Step 7: Wire in `StochasticStrengthApp`**
 
 ```kotlin
 StravaExporter(
@@ -1652,13 +1652,13 @@ and in `StravaTokenStoreTest` (instrumented) replace every `StravaTokenStore(con
 `StravaTokenStore(TinkTokenVault(context))` — the assertions (ciphertext at rest, persistence across
 instances, expiry) are unchanged, which is the proof existing installs still decrypt.
 
-- [ ] **Step 8: Run**
+- [x] **Step 8: Run**
 
 Run: `./gradlew :androidApp:testDebugUnitTest && ./gradlew :androidApp:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=io.github.fowles.stochastic_strength.domain.strava.StravaTokenStoreTest`
 Expected: PASS. Then:
 `grep -rln '^import android\|^import androidx\|BuildConfig\|R\.drawable' androidApp/src/main/java/io/github/fowles/stochastic_strength/domain/strava` → no output.
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 jj commit -m "refactor: Strava token storage, notifications and credentials behind platform interfaces
@@ -1678,11 +1678,11 @@ those classes instead. Skippability is a compile-time property: the check is the
   `domain/model/WarmupSet.kt` (remove `@Immutable` + its import)
 - Modify: `androidApp/compose-stability.conf`
 
-- [ ] **Step 1: Remove the annotations** — delete each `@Immutable` line and each
+- [x] **Step 1: Remove the annotations** — delete each `@Immutable` line and each
   `import androidx.compose.runtime.Immutable` in the five files. Then:
   `grep -rn 'androidx.compose' androidApp/src/main/java/io/github/fowles/stochastic_strength/{domain,data}` → no output.
 
-- [ ] **Step 2: Name them in `androidApp/compose-stability.conf`** — append:
+- [x] **Step 2: Name them in `androidApp/compose-stability.conf`** — append:
 
 ```
 // Model classes that live in :core, which is not compiled by the Compose compiler (and must not
@@ -1698,16 +1698,16 @@ io.github.fowles.stochastic_strength.domain.RowSuggester
 (`SavedWorkoutEntry` is the `@Immutable` class in `SavedWorkoutDetail.kt` — confirm the class names
 from the files you edited; list exactly the classes that carried the annotation.)
 
-- [ ] **Step 3: Diff the compiler report against the Task 1 baseline**
+- [x] **Step 3: Diff the compiler report against the Task 1 baseline**
 
 Run: `./gradlew :androidApp:compileDebugKotlin --rerun-tasks && diff docs/superpowers/plans/2026-09-24-ios-kmp-core-baseline-composables.txt androidApp/build/compose_reports/app-composables.txt`
 Expected: no difference, or only differences that are not regressions. A regression is a
 `skippable` that disappeared or a parameter line that lost its `stable` prefix — fix it before going on
 (the report file may be named `androidApp-composables.txt` after the rename; use whichever exists).
 
-- [ ] **Step 4: Run** `./gradlew :androidApp:testDebugUnitTest` — PASS.
+- [x] **Step 4: Run** `./gradlew :androidApp:testDebugUnitTest` — PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 jj commit -m "refactor: model stability promised in compose-stability.conf instead of @Immutable
@@ -1737,7 +1737,7 @@ throws `NotImplementedError`, so tests that called `migrate(db)` directly must p
   `suspend fun <T> AppDatabase.transaction(block: suspend () -> T): T` (package `…data`);
   `fun buildAppDatabase(context: Context): AppDatabase` (package `…data`). `AppDatabase.getInstance` is deleted.
 
-- [ ] **Step 1: Convert the 19 migrations mechanically**
+- [x] **Step 1: Convert the 19 migrations mechanically**
 
 ```bash
 cd androidApp/src/main/java/io/github/fowles/stochastic_strength/data
@@ -1751,7 +1751,7 @@ Then fix imports by hand: remove `androidx.sqlite.db.SupportSQLiteDatabase`, add
 `grep -n 'db\.' …/AppDatabase.kt` → nothing inside migrations (the SQL strings are otherwise byte-identical;
 `jj diff` must show only the signature/receiver/import lines changing).
 
-- [ ] **Step 2: One list of migrations, a name constant, no singleton** — replace the companion's
+- [x] **Step 2: One list of migrations, a name constant, no singleton** — replace the companion's
   `INSTANCE` / `getInstance` / `buildDatabase` with:
 
 ```kotlin
@@ -1792,7 +1792,7 @@ fun buildAppDatabase(context: Context): AppDatabase =
 In `StochasticStrengthApp`, replace `AppDatabase.getInstance(this)` with a lazy
 `val database: AppDatabase by lazy { buildAppDatabase(this) }` (Task 10 moves it into `AppContainer`).
 
-- [ ] **Step 3: The transaction helper** — `DatabaseTransaction.kt`:
+- [x] **Step 3: The transaction helper** — `DatabaseTransaction.kt`:
 
 ```kotlin
 package io.github.fowles.stochastic_strength.data
@@ -1813,7 +1813,7 @@ Replace every `db.withTransaction {` with `db.transaction {` and every `return@w
 (`WorkoutRepository` is in `…domain`, so the extension needs the import).
 `grep -rn 'withTransaction' androidApp/src/main` → only `DatabaseTransaction.kt`.
 
-- [ ] **Step 4: Migration tests** — in `MigrationTest.kt`, `Migration12To13Test.kt`,
+- [x] **Step 4: Migration tests** — in `MigrationTest.kt`, `Migration12To13Test.kt`,
   `Migration15To16Test.kt` replace each direct `AppDatabase.MIGRATION_x_y.migrate(db)` with
   `AppDatabase.MIGRATION_x_y.migrate(SupportSQLiteConnection(db))`
   (`import androidx.sqlite.driver.SupportSQLiteConnection`; if lint flags it as restricted API, add
@@ -1822,13 +1822,13 @@ Replace every `db.withTransaction {` with `db.transaction {` and every `return@w
   that runs *to the latest version* with `.addMigrations(*AppDatabase.ALL_MIGRATIONS)` (Room picks the
   needed path), so the next version bump can't leave a test list behind.
 
-- [ ] **Step 5: Run the database suites on the device**
+- [x] **Step 5: Run the database suites on the device**
 
 Run: `./gradlew :androidApp:connectedDebugAndroidTest`
 Expected: PASS — every migration test (the user path: framework SQLite, no driver) and every
 repository/controller test (the `transaction` helper). Then `./gradlew :androidApp:testDebugUnitTest` — PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 jj commit -m "refactor: connection-based Room migrations, one migration list, a transaction helper
@@ -1853,7 +1853,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
   `workoutSessionBus`, `stravaExporter`, `derivedStateStore`, `workoutRepository`, `backupManager`) as
   delegations, so no ViewModel, service or receiver changes.
 
-- [ ] **Step 1: Write `AppContainer.kt`**
+- [x] **Step 1: Write `AppContainer.kt`**
 
 ```kotlin
 package io.github.fowles.stochastic_strength
@@ -1927,7 +1927,7 @@ class AppContainer(
 `Dispatchers.IO` is a plain member on Android; when this file moves to common code in Task 11 it
 will need `import kotlinx.coroutines.IO` (Task 11 Step 4).
 
-- [ ] **Step 2: Thin `StochasticStrengthApp`**
+- [x] **Step 2: Thin `StochasticStrengthApp`**
 
 ```kotlin
 class StochasticStrengthApp : Application() {
@@ -1964,9 +1964,9 @@ class StochasticStrengthApp : Application() {
 
 Give the delegating getters explicit types if the compiler asks (e.g. `val database: AppDatabase get() = …`).
 
-- [ ] **Step 3: Run** `./gradlew :androidApp:assembleDebug :androidApp:testDebugUnitTest :androidApp:connectedDebugAndroidTest` — PASS.
+- [x] **Step 3: Run** `./gradlew :androidApp:assembleDebug :androidApp:testDebugUnitTest :androidApp:connectedDebugAndroidTest` — PASS.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 jj commit -m "refactor: AppContainer owns the process singletons; StochasticStrengthApp wraps it
@@ -1998,7 +1998,7 @@ behavior change: every existing test moves with its subject and passes unmodifie
 - Produces (jvmTest): `fun inMemoryAppDatabase(): AppDatabase` (bundled driver).
 - Everything else keeps its package and signature.
 
-- [ ] **Step 1: `core/build.gradle.kts`** — becomes:
+- [x] **Step 1: `core/build.gradle.kts`** — becomes:
 
 ```kotlin
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
@@ -2083,7 +2083,7 @@ tasks.withType<Test>().configureEach {
 }
 ```
 
-- [ ] **Step 2: Move the sources and schemas**
+- [x] **Step 2: Move the sources and schemas**
 
 ```bash
 A=androidApp/src/main/java/io/github/fowles/stochastic_strength
@@ -2097,7 +2097,7 @@ mv androidApp/schemas core/schemas
 rm $C/data/DatabaseTransaction.kt   # replaced by expect/actual below
 ```
 
-- [ ] **Step 3: KMP-only Room pieces.** In `AppDatabase.kt` add above the class:
+- [x] **Step 3: KMP-only Room pieces.** In `AppDatabase.kt` add above the class:
 
 ```kotlin
 @ConstructedBy(AppDatabaseConstructor::class)
@@ -2150,7 +2150,7 @@ actual suspend fun <T> AppDatabase.transaction(block: suspend () -> T): T =
 
 (If `immediateTransaction` is a member of `Transactor` rather than an extension, drop its import.)
 
-- [ ] **Step 4: Replace remaining JVM-only APIs in moved code**
+- [x] **Step 4: Replace remaining JVM-only APIs in moved code**
   - `@VisibleForTesting` → keep the annotation, import `androidx.annotation.VisibleForTesting` (multiplatform artifact).
   - `@Volatile` (in `DerivedStateStore`) → `import kotlin.concurrent.Volatile`.
   - `kotlinx.coroutines.Dispatchers.IO` in common code needs `import kotlinx.coroutines.IO`.
@@ -2170,7 +2170,7 @@ Fix every error with the common equivalent, never with an `expect` unless there 
 
 Expected end state: all three compile tasks BUILD SUCCESSFUL.
 
-- [ ] **Step 5: `:androidApp` build file** — remove the `ksp` plugin, `ksp { … }` block, the
+- [x] **Step 5: `:androidApp` build file** — remove the `ksp` plugin, `ksp { … }` block, the
   `sourceSets { getByName("androidTest").assets… }` block, and the dependencies now provided by `:core`
   (`androidx.room.runtime`, `androidx.room.ktx`, `ksp(androidx.room.compiler)`, `androidTestImplementation(room.testing)`,
   `okhttp`, `kotlinx.datetime`, `kotlinx.serialization.json`, `ktor.client.core`, `ktor.client.okhttp`,
@@ -2181,7 +2181,7 @@ Expected end state: all three compile tasks BUILD SUCCESSFUL.
   and its comment. Then run `./gradlew :androidApp:dependencies --configuration debugRuntimeClasspath | grep -i 'serialization-core'`
   and confirm a version ≥ 1.8.1 resolves.
 
-- [ ] **Step 6: Move the tests with their subjects**
+- [x] **Step 6: Move the tests with their subjects**
 
 ```bash
 AT=androidApp/src/test/java/io/github/fowles/stochastic_strength
@@ -2218,7 +2218,7 @@ from the device, delete `@RunWith(AndroidJUnit4::class)` and its imports and ren
   `:core` member: move that test to `$JT` too if its subject is in `:core`; otherwise make the member
   public with `@VisibleForTesting` (last resort).
 
-- [ ] **Step 7: JVM database helpers and migration tests**
+- [x] **Step 7: JVM database helpers and migration tests**
 
 `core/src/jvmTest/kotlin/io/github/fowles/stochastic_strength/data/JvmDatabase.kt`:
 
@@ -2330,7 +2330,7 @@ class MigrationChainTest {
 }
 ```
 
-- [ ] **Step 8: Stability config for types that now come from another module.** Classes compiled
+- [x] **Step 8: Stability config for types that now come from another module.** Classes compiled
   outside the Compose compiler are inferred unstable. Rebuild and diff against the baseline:
 
 Run: `./gradlew :androidApp:compileDebugKotlin --rerun-tasks && diff docs/superpowers/plans/2026-09-24-ios-kmp-core-baseline-composables.txt androidApp/build/compose_reports/*-composables.txt`
@@ -2343,7 +2343,7 @@ nested classes, `data.model.*` entities and `domain.model.*` models; you may use
 Never list a class with mutable state (`WorkoutRepository`, `DerivedStateStore`, the controller). Repeat
 until the diff shows no regression.
 
-- [ ] **Step 9: Run everything**
+- [x] **Step 9: Run everything**
 
 ```bash
 ./gradlew :core:jvmTest :core:iosSimulatorArm64Test
@@ -2355,7 +2355,7 @@ Expected: all PASS. `BeliefScoreTest` passes unmodified. Test totals (core + app
 totals plus the tests added since (Decimal, golden, Strava client/token logic, migration chain).
 If the device-test task name differs, find it with `./gradlew :core:tasks --all | grep -i connected`.
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```bash
 jj commit -m "refactor: domain, data and the workout controller move to the KMP :core module
@@ -2394,7 +2394,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
   `suspend fun loadSessionPlan(sessionId: Long): SavedSessionPlan?`,
   `suspend fun closeSession(sessionId: Long, endTime: Long)`; `deleteSession` now also deletes the plan.
 
-- [ ] **Step 1: Entities** — `SessionPlan.kt`
+- [x] **Step 1: Entities** — `SessionPlan.kt`
 
 ```kotlin
 package io.github.fowles.stochastic_strength.data.model
@@ -2479,7 +2479,7 @@ interface SessionPlanDao {
 }
 ```
 
-- [ ] **Step 2: Write the failing migration test** — `Migration21To22Test.kt`
+- [x] **Step 2: Write the failing migration test** — `Migration21To22Test.kt`
 
 ```kotlin
 package io.github.fowles.stochastic_strength.data
@@ -2525,7 +2525,7 @@ class Migration21To22Test {
 
 Run: `./gradlew :core:jvmTest --tests "*Migration21To22Test"` — Expected: FAIL (no `MIGRATION_21_22`).
 
-- [ ] **Step 3: `AppDatabase`** — add `SessionPlan::class, SessionPlanRow::class` to `entities`,
+- [x] **Step 3: `AppDatabase`** — add `SessionPlan::class, SessionPlanRow::class` to `entities`,
   `version = 22`, `abstract fun sessionPlanDao(): SessionPlanDao`, and after `MIGRATION_20_21`:
 
 ```kotlin
@@ -2557,7 +2557,7 @@ Set `WorkoutBackup.DB_VERSION = 22` (`MIN_DB_VERSION` stays 20: v20–21 exports
 
 Run: `./gradlew :core:jvmTest --tests "*Migration*"` — Expected: PASS (21→22, chain 9→22, 19→20, 20→21).
 
-- [ ] **Step 4: Snapshot types** — `SessionPlanSnapshot.kt`
+- [x] **Step 4: Snapshot types** — `SessionPlanSnapshot.kt`
 
 ```kotlin
 package io.github.fowles.stochastic_strength.domain.model
@@ -2586,7 +2586,7 @@ data class SavedSessionPlan(
 )
 ```
 
-- [ ] **Step 5: Write the failing storage tests** — `SessionPlanStorageTest.kt` (JVM, bundled driver)
+- [x] **Step 5: Write the failing storage tests** — `SessionPlanStorageTest.kt` (JVM, bundled driver)
 
 ```kotlin
 package io.github.fowles.stochastic_strength.domain
@@ -2695,7 +2695,7 @@ the class and match it — do not change production signatures for the test.)
 
 Run: `./gradlew :core:jvmTest --tests "*SessionPlanStorageTest"` — Expected: FAIL (no `saveSessionPlan`).
 
-- [ ] **Step 6: Implement in `WorkoutRepository`**
+- [x] **Step 6: Implement in `WorkoutRepository`**
 
 ```kotlin
 /**
@@ -2760,13 +2760,13 @@ private suspend fun deleteSessionPlan(sessionId: Long) {
 
 and inside `deleteSession`'s transaction add `deleteSessionPlan(sessionId)`. Imports as needed.
 
-- [ ] **Step 7: Run**
+- [x] **Step 7: Run**
 
 Run: `./gradlew :core:jvmTest` then `./gradlew :core:connectedAndroidDeviceTest`
 Expected: PASS — including the device `MigrationTest` (it uses `ALL_MIGRATIONS`, so v22 is exercised
 on framework SQLite) and `BackupManagerTest` (dbVersion 22 exports).
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 jj commit -m "feat: DB v22 stores an open session's live plan for resume
@@ -2791,7 +2791,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
   `suspend fun WorkoutRepository.closeOrphanedSessions(now: Long = nowMs()): Long?` (returns the session to resume);
   `WorkoutRepository.RESUME_WINDOW_MS = 12 h`.
 
-- [ ] **Step 1: Write the failing startup-sorting tests** — `OrphanedSessionSortingTest.kt` (JVM)
+- [x] **Step 1: Write the failing startup-sorting tests** — `OrphanedSessionSortingTest.kt` (JVM)
 
 ```kotlin
 package io.github.fowles.stochastic_strength.domain
@@ -2873,7 +2873,7 @@ class OrphanedSessionSortingTest {
 
 Run: `./gradlew :core:jvmTest --tests "*OrphanedSessionSortingTest"` — Expected: FAIL (no `now` parameter / returns Unit).
 
-- [ ] **Step 2: Implement the sorting in `WorkoutRepository.closeOrphanedSessions`**
+- [x] **Step 2: Implement the sorting in `WorkoutRepository.closeOrphanedSessions`**
 
 ```kotlin
 /**
@@ -2921,7 +2921,7 @@ const val RESUME_WINDOW_MS = 12 * 60 * 60 * 1000L
 
 Run: `./gradlew :core:jvmTest --tests "*OrphanedSessionSortingTest"` — Expected: PASS.
 
-- [ ] **Step 3: `WorkoutPlanner.restore`** (add next to `restampDuration`; import `data.model.SessionPlanRow`)
+- [x] **Step 3: `WorkoutPlanner.restore`** (add next to `restampDuration`; import `data.model.SessionPlanRow`)
 
 ```kotlin
 /**
@@ -2944,7 +2944,7 @@ fun restore(exercise: Exercise, row: SessionPlanRow): PlannedExercise {
 }
 ```
 
-- [ ] **Step 4: Write the failing controller tests** — add to `WorkoutSessionControllerTest` (device):
+- [x] **Step 4: Write the failing controller tests** — add to `WorkoutSessionControllerTest` (device):
 
 ```kotlin
 /** Polls storage until the controller's writer has stored a plan matching [predicate]. */
@@ -3099,7 +3099,7 @@ intent). In `resume_midRest…`, `performSet` may walk warmups first — that's 
 Run: `./gradlew :core:connectedAndroidDeviceTest -Pandroid.testInstrumentationRunnerArguments.class=io.github.fowles.stochastic_strength.ui.workout.WorkoutSessionControllerTest`
 Expected: FAIL (no `resumeSession`).
 
-- [ ] **Step 5: Implement in `WorkoutSessionController`**
+- [x] **Step 5: Implement in `WorkoutSessionController`**
 
 Fields and writer (next to the other private state; the `init` gains a second `launch`):
 
@@ -3218,7 +3218,7 @@ suspend fun resumeSession(sessionId: Long, weightUnit: WeightUnit): Boolean {
 
 Imports: `kotlinx.coroutines.channels.Channel` (already), `…domain.model.SessionPlanSnapshot`.
 
-- [ ] **Step 6: Run the controller suite** — the new tests and all 76 existing ones.
+- [x] **Step 6: Run the controller suite** — the new tests and all 76 existing ones.
 
 Run: `./gradlew :core:connectedAndroidDeviceTest`
 Expected: PASS. If a **gated-executor** test (`GatedDbExecutor`, `armBlockAt`, `callCount`) now fails
@@ -3226,9 +3226,9 @@ because the plan writer's DAO calls shift its call ordinals, fix the *test*: awa
 (`awaitSavedPlan(...)`) and then `resetCount()`/arm, so it gates only the call it names. Never disable
 or delay the writer to make a test pass.
 
-- [ ] **Step 7: Run everything else** — `./gradlew :core:jvmTest :androidApp:testDebugUnitTest :androidApp:connectedDebugAndroidTest` — PASS.
+- [x] **Step 7: Run everything else** — `./gradlew :core:jvmTest :androidApp:testDebugUnitTest :androidApp:connectedDebugAndroidTest` — PASS.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 jj commit -m "feat: the workout controller stores its plan and resumes a killed session
@@ -3250,7 +3250,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 - Produces: `StochasticStrengthApp.hasResumableSession: Boolean`, `StochasticStrengthApp.takeResumableSessionId(): Long?`;
   `AppNavigation(startInWorkout: Boolean = false)`.
 
-- [ ] **Step 1: `StochasticStrengthApp`** — keep the id startup picked:
+- [x] **Step 1: `StochasticStrengthApp`** — keep the id startup picked:
 
 ```kotlin
 /**
@@ -3275,7 +3275,7 @@ resumableSessionId = runBlocking(Dispatchers.IO) {
 }
 ```
 
-- [ ] **Step 2: Navigation** — `MainActivity` passes the flag:
+- [x] **Step 2: Navigation** — `MainActivity` passes the flag:
 
 ```kotlin
 AppNavigation(startInWorkout = (application as StochasticStrengthApp).hasResumableSession)
@@ -3305,7 +3305,7 @@ fun AppNavigation(startInWorkout: Boolean = false) {
 (Plain `navigate`, not `navigateIfResumed`: this is not a tap, and it must happen even though the
 screen has only just been created.)
 
-- [ ] **Step 3: `WorkoutViewModel.init`** — after the profile reads and before `resolveLocation()`:
+- [x] **Step 3: `WorkoutViewModel.init`** — after the profile reads and before `resolveLocation()`:
 
 ```kotlin
 // A workout the last process was killed in: pick it up where it stopped instead of planning anew.
@@ -3318,7 +3318,7 @@ app.takeResumableSessionId()?.let { id ->
 collectors in the other `launch` blocks still start, so the foreground service starts from the
 resumed state's notification.)
 
-- [ ] **Step 4: Build and verify on the emulator**
+- [x] **Step 4: Build and verify on the emulator**
 
 Run: `./gradlew :androidApp:installDebug`, then on the emulator:
 1. Start a workout, finish any warmups, log one working set (you're now resting).
@@ -3329,9 +3329,9 @@ Run: `./gradlew :androidApp:installDebug`, then on the emulator:
    and look at it. Tap Skip → the next set is the right one.
 5. Back on Home via finishing (Stop → Save) — Home is underneath, the summary shows the logged set.
 
-- [ ] **Step 5: Run the suites** — `./gradlew :androidApp:testDebugUnitTest :androidApp:connectedDebugAndroidTest` — PASS.
+- [x] **Step 5: Run the suites** — `./gradlew :androidApp:testDebugUnitTest :androidApp:connectedDebugAndroidTest` — PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 jj commit -m "feat: a relaunch after process death opens straight into the resumed workout
@@ -3358,7 +3358,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
   `SetActionsMenu(..., onEndWorkout: () -> Unit)` (replaces `onStopWorkout`).
 - Save stays `stopWorkout()` exactly as today (staged rest → Done → replay).
 
-- [ ] **Step 1: Write the failing controller tests** (device; reuse Task 13's `startedFixture`)
+- [x] **Step 1: Write the failing controller tests** (device; reuse Task 13's `startedFixture`)
 
 ```kotlin
 @Test
@@ -3402,7 +3402,7 @@ fun discard_keepsHurt() = runBlocking {
 Imports: `kotlinx.coroutines.async`, `kotlinx.coroutines.flow.first`, `kotlinx.coroutines.withTimeout`.
 Run the class — Expected: FAIL (no `discardWorkout`).
 
-- [ ] **Step 2: Implement `discardWorkout`** (next to `stopWorkout`)
+- [x] **Step 2: Implement `discardWorkout`** (next to `stopWorkout`)
 
 ```kotlin
 /**
@@ -3430,7 +3430,7 @@ fun discardWorkout() {
 
 Run the controller class — Expected: PASS.
 
-- [ ] **Step 3: The dialog** — `EndWorkoutDialog.kt`
+- [x] **Step 3: The dialog** — `EndWorkoutDialog.kt`
 
 ```kotlin
 package io.github.fowles.stochastic_strength.ui.workout
@@ -3466,7 +3466,7 @@ internal fun EndWorkoutDialog(
 }
 ```
 
-- [ ] **Step 4: Wire it**
+- [x] **Step 4: Wire it**
   - `SetActionsMenu`: rename parameter `onStopWorkout` → `onEndWorkout`; the last item's text
     `"Stop workout"` → `"End workout…"` (the ellipsis character `…`, because it opens a dialog).
   - `WorkoutViewModel`: add `fun discardWorkout() = controller.discardWorkout()` next to `stopWorkout()`.
@@ -3484,7 +3484,7 @@ if (showEndDialog) {
 }
 ```
 
-- [ ] **Step 5: Compose test** — `EndWorkoutDialogTest.kt` (androidApp instrumented)
+- [x] **Step 5: Compose test** — `EndWorkoutDialogTest.kt` (androidApp instrumented)
 
 ```kotlin
 package io.github.fowles.stochastic_strength.ui.workout
@@ -3519,9 +3519,9 @@ class EndWorkoutDialogTest {
 
 Run: `./gradlew :androidApp:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=io.github.fowles.stochastic_strength.ui.workout.EndWorkoutDialogTest` — PASS.
 
-- [ ] **Step 6: Run everything** — `./gradlew :core:jvmTest :core:connectedAndroidDeviceTest :androidApp:testDebugUnitTest :androidApp:connectedDebugAndroidTest` — PASS. Re-read the compose report diff (Task 8 Step 3 command): the new `EndWorkoutDialog` lines are additions, nothing regressed.
+- [x] **Step 6: Run everything** — `./gradlew :core:jvmTest :core:connectedAndroidDeviceTest :androidApp:testDebugUnitTest :androidApp:connectedDebugAndroidTest` — PASS. Re-read the compose report diff (Task 8 Step 3 command): the new `EndWorkoutDialog` lines are additions, nothing regressed.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 jj commit -m "feat: End workout… offers Save to history or Discard
@@ -3537,7 +3537,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 - Modify: `CLAUDE.md`
 - Delete: `docs/superpowers/plans/2026-09-24-ios-kmp-core-baseline-composables.txt` (served its purpose)
 
-- [ ] **Step 1: Update `CLAUDE.md`** — keep its voice (dense, rule-first). Required changes:
+- [x] **Step 1: Update `CLAUDE.md`** — keep its voice (dense, rule-first). Required changes:
   - **Commands**: the block from this plan's "Commands" section (with any task names corrected);
     the single-class examples become `./gradlew :core:jvmTest --tests "*WorkoutPlannerTest"` and
     `./gradlew :core:connectedAndroidDeviceTest -Pandroid.testInstrumentationRunnerArguments.class=<fqcn>`.
@@ -3573,7 +3573,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
   - Remove the note that the kotlinx-serialization workaround exists (it was removed); keep the
     `espresso-core` note.
 
-- [ ] **Step 2: Full verification from clean**
+- [x] **Step 2: Full verification from clean**
 
 ```bash
 ./gradlew clean
@@ -3585,7 +3585,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 Expected: all green; `BeliefScoreTest` unmodified and passing; lint reports no new errors versus
 `main`. Record the totals (core JVM, core device, app unit, app device) for the report.
 
-- [ ] **Step 3: Emulator pass (upgrade path first)**
+- [x] **Step 3: Emulator pass (upgrade path first)**
   1. Build the pre-plan APK from a **read-only** git worktree (the sanctioned exception in CLAUDE.md):
      `git worktree add /tmp/ss-base <commit id of the change before Task 1>`, copy `local.properties`
      in, `JAVA_HOME=… ./gradlew -p /tmp/ss-base :app:assembleDebug`, then
@@ -3601,7 +3601,7 @@ Expected: all green; `BeliefScoreTest` unmodified and passing; lint reports no n
   6. Start another, log a set, ⋮ → End workout… → Save to history. Expected: staged rest → Done summary.
   7. Screenshot each expected screen (`adb exec-out screencap -p > /tmp/step-N.png`) and look at them.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 jj commit -m "docs: CLAUDE.md for the two-module KMP layout, resume and End workout
