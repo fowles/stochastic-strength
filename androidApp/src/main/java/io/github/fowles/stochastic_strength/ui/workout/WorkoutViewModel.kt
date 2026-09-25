@@ -1,7 +1,6 @@
 package io.github.fowles.stochastic_strength.ui.workout
 
 import android.app.Application
-import android.content.Intent
 import android.os.VibrationEffect
 import android.os.VibratorManager
 import androidx.lifecycle.AndroidViewModel
@@ -14,7 +13,6 @@ import io.github.fowles.stochastic_strength.domain.RepRangePicker
 import io.github.fowles.stochastic_strength.domain.WorkoutGenerator
 import io.github.fowles.stochastic_strength.domain.model.PlannedExercise
 import io.github.fowles.stochastic_strength.domain.model.SavedWorkoutDetail
-import io.github.fowles.stochastic_strength.notification.WorkoutNotificationService
 import io.github.fowles.stochastic_strength.ui.WorkoutSummaryData
 import io.github.fowles.stochastic_strength.ui.loadWorkoutSummary
 import io.github.fowles.stochastic_strength.ui.strava.StravaExportController
@@ -108,15 +106,6 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
                     WorkoutCommand.SkipRest -> controller.skipRest()
                     WorkoutCommand.CompleteWarmupSet -> controller.completeWarmupSet()
                     WorkoutCommand.StartTimedSet -> controller.startTimedSet()
-                }
-            }
-        }
-        viewModelScope.launch {
-            var serviceStarted = false
-            app.workoutSessionBus.notificationState.collect { s ->
-                if (!serviceStarted && s != null) {
-                    serviceStarted = true
-                    app.startForegroundService(Intent(app, WorkoutNotificationService::class.java))
                 }
             }
         }
