@@ -1,7 +1,6 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.ksp)
 }
 
 android {
@@ -54,14 +53,6 @@ providers.gradleProperty("STOCHASTIC_UPLOAD_STORE_PASSWORD").get()
         compose = true
         buildConfig = true
     }
-
-    sourceSets {
-        getByName("androidTest").assets.directories.add("$projectDir/schemas")
-    }
-}
-
-ksp {
-    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 dependencies {
@@ -86,33 +77,18 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.compose.material.icons.core)
     implementation(libs.androidx.compose.material.icons.extended)
-    implementation(libs.androidx.room.runtime)
     implementation(libs.play.services.location)
-    implementation(libs.androidx.room.ktx)
     implementation(libs.vico.compose.m3)
     implementation(libs.reorderable)
-    implementation(libs.ktor.client.core)
-    implementation(libs.ktor.client.okhttp)
     implementation(libs.tink.android)
-    implementation(libs.kotlinx.datetime)
-    ksp(libs.androidx.room.compiler)
     testImplementation(libs.junit)
-    testImplementation(libs.json)
-    testImplementation(libs.kotlinx.coroutines.test)
-    testImplementation(libs.ktor.client.mock)
     implementation(libs.kotlinx.coroutines.core)
-    // Not used directly. Room 2.8.4's MigrationTestHelper needs kotlinx-serialization >= 1.8.1, but
-    // lifecycle 2.11 pulls 1.7.3 into the app runtime and Gradle's consistent resolution then pins
-    // the androidTest classpath to that. Declaring it here lifts the app runtime to what Room needs.
-    implementation(libs.kotlinx.serialization.core)
-    implementation(libs.kotlinx.serialization.json)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     // No test imports espresso, but compose ui-test drives input through it, and the version it
     // pulls in transitively crashes on current API levels (InputManager.getInstance is gone).
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
-    androidTestImplementation(libs.androidx.room.testing)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }

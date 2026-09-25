@@ -21,7 +21,7 @@ local.properties
 *.jks
 *.keystore
 keystore.properties
-/androidApp/src/test/resources/backtest/
+/core/src/jvmTest/resources/backtest/
 
 # Superpowers SDD scratch (ledger, briefs, review packages)
 .superpowers/

@@ -16,11 +16,12 @@ internal fun WarmupSetContent(
     actions: @Composable () -> Unit = {},
 ) {
     val warmupSet = state.currentWarmupSet ?: return
+    val warmupSetIndex = state.warmupSetIndex!!
     val exercise = state.plannedExercise.exercise
     val totalWarmups = state.plannedExercise.warmupSets.size
     ExerciseSetLayout(
         exercise = exercise,
-        progressLabel = "Warm-up ${state.warmupSetIndex!! + 1} of $totalWarmups",
+        progressLabel = "Warm-up ${warmupSetIndex + 1} of $totalWarmups",
         progressColor = MaterialTheme.colorScheme.secondary,
         weight = warmupSet.weight,
         reps = warmupSet.reps,
@@ -28,7 +29,7 @@ internal fun WarmupSetContent(
         menu = actions,
     ) {
         Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) {
-            Text(if (state.warmupSetIndex + 1 < totalWarmups) "Next Warm-up" else "Start Working Sets")
+            Text(if (warmupSetIndex + 1 < totalWarmups) "Next Warm-up" else "Start Working Sets")
         }
     }
 }

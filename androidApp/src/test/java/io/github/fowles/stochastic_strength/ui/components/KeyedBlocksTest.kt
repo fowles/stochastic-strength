@@ -1,9 +1,18 @@
 package io.github.fowles.stochastic_strength.ui.components
 
+import io.github.fowles.stochastic_strength.data.model.CircuitRow
 import io.github.fowles.stochastic_strength.domain.Block
-import io.github.fowles.stochastic_strength.domain.TestRow
 import org.junit.Assert.assertEquals
 import org.junit.Test
+
+/**
+ * Minimal [CircuitRow]; [tag] identifies the row. A copy of :core's test-only `TestRow` — test
+ * fixtures don't cross module boundaries.
+ */
+private data class TestRow(val tag: String, override val sets: Int = 3, override val circuitId: Int? = null) :
+    CircuitRow<TestRow> {
+    override fun withStructure(sets: Int, circuitId: Int?) = copy(sets = sets, circuitId = circuitId)
+}
 
 class KeyedBlocksTest {
     private fun id(row: TestRow) = row.tag.first().code.toLong()

@@ -178,12 +178,13 @@ internal fun RestingContent(
             // member, so the reduced-weight card would be naming the wrong exercise's weight.
             val reductionAppliesToNext = WorkoutSequence.isNextStepFor(nextStep, state.exerciseIndex)
 
+            val staged = state.staged
             when {
-                state.staged != null -> {
-                    val commitTarget = state.staged.commitTarget
+                staged != null -> {
+                    val commitTarget = staged.commitTarget
                     val up = commitTarget?.let { it.plan.exercises.getOrNull(it.exerciseIndex) }
                     if (up != null) {
-                        val isWarmupDone = state.staged.kind == StagedKind.WARMUP_DONE
+                        val isWarmupDone = staged.kind == StagedKind.WARMUP_DONE
                         val warmup = if (isWarmupDone) null
                                      else commitTarget.warmupSetIndex?.let { up.warmupSets.getOrNull(it) }
                         // Same rule as the "Next up" branch below: a warmup set has no round, but
