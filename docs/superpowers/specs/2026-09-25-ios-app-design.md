@@ -446,3 +446,15 @@ moving the workout controller into the container.
     countdown ~40 s short (0:36 where ~1:18 was due) once; every later reading matched the real end.
     A `rest-over` delivered in the foreground (banner hidden) still appeared later in the lock-screen
     notification list — logged in `CLAUDE_TODO.md`.
+25. **3c is split; the Strava half is deferred (user decision, 2026-09-25).** 3c's plan
+    (`docs/superpowers/plans/2026-09-25-ios-app-3c-backup.md`) covers only **backup** and the About
+    version check. Everything under §4 **Strava** moves unchanged to a later plan: the
+    `StravaCredentials.redirectUri` / auth-URL test parameterization, the custom-scheme redirect and
+    its `project.yml` URL scheme, `onOpenURL` → `IosApp.handleUrl` and its `iosTest` parsing tests,
+    `IosStravaNotifier` and its foreground-banner rule, and the `expect`/`actual` Ktor engine. So do
+    the Strava items of the 3c Simulator pass: the real connect → export round trip, re-export from
+    Summary, and Strava tokens surviving a relaunch. Until then iOS keeps 3a's `LoggingStravaNotifier`,
+    and a Strava connect on iOS is not expected to work, because the Android redirect URI can't
+    return to the app. The real-OAuth Keychain round trip that amendment 6 (Task 4) assigned to 3c
+    moves with it. Amendment 10's smoke test remains the Keychain's only in-app verification until then.
+    This amendment does not redesign Strava.
