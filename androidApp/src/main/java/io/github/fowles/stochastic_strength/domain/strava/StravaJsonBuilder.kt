@@ -4,10 +4,9 @@ import io.github.fowles.stochastic_strength.data.model.WorkoutSession
 import io.github.fowles.stochastic_strength.data.model.WorkoutSet
 import org.json.JSONArray
 import org.json.JSONObject
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
+import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.offsetAt
 
 class StravaJsonBuilder {
     fun build(
@@ -19,10 +18,10 @@ class StravaJsonBuilder {
         val endMs = session.endTime ?: startMs
         val elapsedSec = ((endMs - startMs) / 1000).coerceAtLeast(0).toInt()
 
-        val zoneId = ZoneId.systemDefault()
-        val startInstant = Instant.ofEpochMilli(startMs).truncatedTo(ChronoUnit.SECONDS)
-        val startTimeStr = DateTimeFormatter.ISO_INSTANT.format(startInstant)
-        val utcOffsetSec = zoneId.rules.getOffset(startInstant).totalSeconds
+        val tz = TimeZone.currentSystemDefault()
+        val startInstant = Instant.fromEpochSeconds(startMs.floorDiv(1000L))
+        val startTimeStr = startInstant.toString()
+        val utcOffsetSec = tz.offsetAt(startInstant).totalSeconds
 
         val setsArray = JSONArray()
         for (set in sets) {
@@ -35,9 +34,7 @@ class StravaJsonBuilder {
             }
             if (set.targetWeight > 0f) setObj.put("weight", set.targetWeight.toDouble())
             set.completedAt?.let {
-                setObj.put("start_time", DateTimeFormatter.ISO_INSTANT.format(
-                    Instant.ofEpochMilli(it).truncatedTo(ChronoUnit.SECONDS)
-                ))
+                setObj.put("start_time", Instant.fromEpochSeconds(it.floorDiv(1000L)).toString())
             }
             setsArray.put(setObj)
         }

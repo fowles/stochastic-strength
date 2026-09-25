@@ -19,6 +19,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toJavaLocalDate
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.random.Random
@@ -74,8 +76,9 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
             )
         }
         val workoutDays = HistoryRows.workoutDays(
-            rawSessions.filter { it.endTime != null }.map { it.startTime }, zone,
-        )
+            rawSessions.filter { it.endTime != null }.map { it.startTime },
+            TimeZone.currentSystemDefault(),
+        ).map { it.toJavaLocalDate() }.toSet()
         // Daily-stable pick; "Inspire me" in the menu re-rolls on demand.
         val seed = LocalDate.now(zone).toEpochDay()
         val highlight = withContext(Dispatchers.Default) {

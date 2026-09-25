@@ -10,9 +10,13 @@ import io.github.fowles.stochastic_strength.domain.WeightFormatter
 import io.github.fowles.stochastic_strength.domain.policy.PolicyFacts
 import io.github.fowles.stochastic_strength.domain.policy.PrescriptionPolicy
 import io.github.fowles.stochastic_strength.util.Decimal
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlinx.datetime.format.MonthNames
+import kotlinx.datetime.format.Padding
+import kotlinx.datetime.format.char
 import kotlin.math.exp
 import kotlin.math.sqrt
 
@@ -30,7 +34,11 @@ data class PrescriptionTrace(val lines: List<TraceLine>, val finalWeightKg: Floa
  * of truth end to end.
  */
 object PrescriptionTraceBuilder {
-    private val dateFormat get() = SimpleDateFormat("MMM d", Locale.US)
+    private val dateFormat = LocalDate.Format {
+        monthName(MonthNames.ENGLISH_ABBREVIATED); char(' '); day(Padding.NONE)
+    }
+    private fun formatDay(epochMs: Long): String =
+        dateFormat.format(Instant.fromEpochMilliseconds(epochMs).toLocalDateTime(TimeZone.currentSystemDefault()).date)
 
     private fun sigmaPercent(uncertainty: Float): Float = (exp(sqrt(uncertainty.toDouble())).toFloat() - 1f) * 100f
 
@@ -62,7 +70,7 @@ object PrescriptionTraceBuilder {
             TraceLine(
                 "Own belief",
                 "~${WeightFormatter.format(own.e1rm, weightUnit)} (±${Decimal.format(sigmaPercent(own.uncertainty), 0)}%), " +
-                    "last updated ${dateFormat.format(Date(foldedAt))}",
+                    "last updated ${formatDay(foldedAt)}",
             )
         } else {
             TraceLine("Own belief", "none — cold exercise, leaning on siblings")

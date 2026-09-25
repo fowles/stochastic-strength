@@ -1,6 +1,7 @@
 package io.github.fowles.stochastic_strength.domain.strava
 
 import io.github.fowles.stochastic_strength.data.seed.ExerciseLibrary
+import io.github.fowles.stochastic_strength.domain.GoldenFixtures
 import org.junit.Assert.fail
 import org.junit.Test
 
@@ -12,6 +13,21 @@ class StravaJsonBuilderTest {
             .map { it.name }
         if (missing.isNotEmpty()) {
             fail("Exercises falling through to generic in StravaJsonBuilder:\n" + missing.joinToString("\n"))
+        }
+    }
+
+    @Test
+    fun matchesPreKmpGoldenOutput() {
+        val previous = java.util.TimeZone.getDefault()
+        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("America/New_York"))
+        try {
+            val built = StravaJsonBuilder().build(
+                GoldenFixtures.stravaSession(), GoldenFixtures.stravaSets(), GoldenFixtures.stravaNames(),
+            )
+            val golden = java.io.File("src/test/resources/golden/strava.json").readText()
+            org.junit.Assert.assertEquals(org.json.JSONObject(golden).toString(), org.json.JSONObject(built).toString())
+        } finally {
+            java.util.TimeZone.setDefault(previous)
         }
     }
 }

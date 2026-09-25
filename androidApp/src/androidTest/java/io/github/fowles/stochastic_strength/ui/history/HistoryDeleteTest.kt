@@ -15,6 +15,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toJavaLocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -46,6 +48,7 @@ class HistoryDeleteTest {
     val composeRule = createComposeRule()
 
     private val zone: ZoneId = ZoneId.systemDefault()
+    private val kotlinZone: TimeZone = TimeZone.currentSystemDefault()
 
     /** Deletes land from a coroutine on the main dispatcher, the way `confirmDelete` does. */
     private val scope = CoroutineScope(Dispatchers.Main.immediate)
@@ -69,7 +72,8 @@ class HistoryDeleteTest {
     /** Mirrors `HistoryViewModel.reloadInternal`: the calendar is rebuilt from the sessions. */
     private fun stateOf(sessions: List<SessionListItem>) = HistoryState(
         highlight = "Keep going.",
-        workoutDays = HistoryRows.workoutDays(sessions.map { it.session.startTime }, zone),
+        workoutDays = HistoryRows.workoutDays(sessions.map { it.session.startTime }, kotlinZone)
+            .map { it.toJavaLocalDate() }.toSet(),
         sessions = sessions,
         loading = false,
     )

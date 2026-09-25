@@ -47,8 +47,10 @@ import io.github.fowles.stochastic_strength.domain.history.HistoryRows
 import io.github.fowles.stochastic_strength.ui.components.BackTopAppBar
 import io.github.fowles.stochastic_strength.ui.components.LoadingBox
 import io.github.fowles.stochastic_strength.ui.components.formatDateTime
-import java.time.YearMonth
-import java.time.ZoneId
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.YearMonth
+import kotlinx.datetime.toJavaYearMonth
+import kotlinx.datetime.toKotlinLocalDate
 import java.time.format.TextStyle
 import kotlinx.coroutines.launch
 
@@ -208,7 +210,7 @@ fun HistoryScreenContent(
             return@Scaffold
         }
 
-        val zone = ZoneId.systemDefault()
+        val zone = TimeZone.currentSystemDefault()
         // Plain shorthand. `state` is a value parameter, so every read below — including the
         // LazyColumn key lambda, which Compose may re-run on a snapshot apply before this
         // composable recomposes — sees the one list this composition was called with, and `rows`
@@ -227,7 +229,7 @@ fun HistoryScreenContent(
             MonthCalendar(
                 workoutDays = state.workoutDays,
                 onDayTap = { date ->
-                    HistoryRows.firstRowIndexForDate(rows, date)?.let { index ->
+                    HistoryRows.firstRowIndexForDate(rows, date.toKotlinLocalDate())?.let { index ->
                         scope.launch { listState.animateScrollToItem(index) }
                     }
                 },
@@ -273,8 +275,9 @@ fun HistoryScreenContent(
 @Composable
 private fun MonthDividerRow(month: YearMonth) {
     val locale = LocalConfiguration.current.locales[0]
+    val javaMonth = month.toJavaYearMonth()
     Text(
-        text = "${month.month.getDisplayName(TextStyle.FULL, locale)} ${month.year}",
+        text = "${javaMonth.month.getDisplayName(TextStyle.FULL, locale)} ${javaMonth.year}",
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier

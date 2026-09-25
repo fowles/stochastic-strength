@@ -93,6 +93,7 @@ dependencies {
     implementation(libs.reorderable)
     implementation(libs.okhttp)
     implementation(libs.tink.android)
+    implementation(libs.kotlinx.datetime)
     ksp(libs.androidx.room.compiler)
     testImplementation(libs.junit)
     testImplementation(libs.json)
