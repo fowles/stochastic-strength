@@ -77,11 +77,11 @@ fun WorkoutScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val askNotifications = uiPlatform.permissions.rememberRequest(AppPermission.Notifications) {}
+    val askWorkoutInBackground = uiPlatform.permissions.rememberRequest(AppPermission.WorkoutInBackground) {}
 
     LaunchedEffect(state is WorkoutState.PlanPreview) {
         if (state is WorkoutState.PlanPreview) {
-            askNotifications()
+            askWorkoutInBackground()
         }
     }
 

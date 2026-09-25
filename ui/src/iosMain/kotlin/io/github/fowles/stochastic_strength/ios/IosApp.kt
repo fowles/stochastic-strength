@@ -17,6 +17,7 @@ import platform.UIKit.UIViewController
 object IosApp {
     @Volatile
     private var container: AppContainer? = null
+    private var health: HealthWorkoutSession? = null
 
     /**
      * Nothing inside the `runBlocking` below may switch to `Dispatchers.Main`: the calling thread
@@ -40,11 +41,12 @@ object IosApp {
         runBlocking { c.start() }
         c.launchDerivedStateBackfill()
         container = c
+        health = HealthKitWorkout(logger)
     }
 
     fun mainViewController(): UIViewController {
         val c = checkNotNull(container) { "IosApp.start must run before the UI" }
-        val platform = iosUiPlatform()
+        val platform = iosUiPlatform(checkNotNull(health))
         return ComposeUIViewController { App(c, platform) }
     }
 }

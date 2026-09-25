@@ -55,7 +55,7 @@ private object AndroidPermissionRequester : PermissionRequester {
         val context = LocalContext.current
         val manifestName = when (permission) {
             AppPermission.Location -> Manifest.permission.ACCESS_FINE_LOCATION
-            AppPermission.Notifications -> Manifest.permission.POST_NOTIFICATIONS
+            AppPermission.WorkoutInBackground -> Manifest.permission.POST_NOTIFICATIONS
         }
         // A permission result lands before the host is RESUMED, and navigation issued then is
         // dropped — so the continuation waits for RESUMED.

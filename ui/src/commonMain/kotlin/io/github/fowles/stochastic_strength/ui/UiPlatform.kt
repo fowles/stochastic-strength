@@ -31,6 +31,10 @@ interface PermissionRequester {
     @Composable fun rememberRequest(permission: AppPermission, then: () -> Unit): () -> Unit
 }
 
-enum class AppPermission { Location, Notifications }
+/**
+ * [WorkoutInBackground] is whatever the platform needs to keep a workout going in the background:
+ * POST_NOTIFICATIONS on Android; notifications plus Health (saving workouts) on iOS.
+ */
+enum class AppPermission { Location, WorkoutInBackground }
 
 val LocalUiPlatform = staticCompositionLocalOf<UiPlatform> { error("No UiPlatform provided") }

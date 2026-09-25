@@ -18,21 +18,21 @@ import platform.darwin.NSObject
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
 
-fun iosUiPlatform(): UiPlatform = UiPlatform(
+fun iosUiPlatform(health: HealthWorkoutSession): UiPlatform = UiPlatform(
     // A fresh generator per buzz: nothing here may hold a view controller.
     haptics = {
         dispatch_async(dispatch_get_main_queue()) {
             UINotificationFeedbackGenerator().notificationOccurred(UINotificationFeedbackType.UINotificationFeedbackTypeWarning)
         }
     },
-    permissions = IosPermissionRequester,
+    permissions = IosPermissionRequester(health),
     // iOS has no public way to background an app; mid-set the back-swipe is simply swallowed.
     sendToBackground = {},
     versionName = IosBuildConfig.VERSION_NAME,
     buildNumber = IosBuildConfig.VERSION_CODE,
 )
 
-private object IosPermissionRequester : PermissionRequester {
+private class IosPermissionRequester(private val health: HealthWorkoutSession) : PermissionRequester {
     @Composable
     override fun rememberRequest(permission: AppPermission, then: () -> Unit): () -> Unit {
         // Stable across recompositions (rememberResumedAction remembers it), so it can key remember.
@@ -40,16 +40,19 @@ private object IosPermissionRequester : PermissionRequester {
         return remember(permission, resumedThen) {
             when (permission) {
                 AppPermission.Location -> LocationAuthorization().let { auth -> fun() { auth.request(resumedThen) } }
-                AppPermission.Notifications -> fun() { requestNotifications(resumedThen) }
+                AppPermission.WorkoutInBackground -> fun() { requestWorkoutInBackground(resumedThen) }
             }
         }
     }
 
-    /** The completion runs whether or not the user was asked (an earlier answer returns at once). */
-    private fun requestNotifications(then: () -> Unit) {
+    /**
+     * Notifications (the rest-over alarm), then Health (the workout session that keeps the app
+     * running). Each completion runs whether or not the user was asked.
+     */
+    private fun requestWorkoutInBackground(then: () -> Unit) {
         UNUserNotificationCenter.currentNotificationCenter().requestAuthorizationWithOptions(
             UNAuthorizationOptionAlert or UNAuthorizationOptionSound,
-        ) { _, _ -> dispatch_async(dispatch_get_main_queue()) { then() } }
+        ) { _, _ -> dispatch_async(dispatch_get_main_queue()) { health.requestAuthorization(then) } }
     }
 }
 
