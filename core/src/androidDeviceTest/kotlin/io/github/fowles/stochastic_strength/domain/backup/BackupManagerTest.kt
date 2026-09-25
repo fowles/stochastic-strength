@@ -9,6 +9,8 @@ import io.github.fowles.stochastic_strength.data.model.Exercise
 import io.github.fowles.stochastic_strength.data.model.MuscleGroup
 import io.github.fowles.stochastic_strength.data.model.SavedWorkout
 import io.github.fowles.stochastic_strength.data.model.SavedWorkoutExercise
+import io.github.fowles.stochastic_strength.data.model.SessionPlan
+import io.github.fowles.stochastic_strength.data.model.SessionPlanRow
 import io.github.fowles.stochastic_strength.data.model.SetFeedback
 import io.github.fowles.stochastic_strength.data.model.WorkoutSession
 import io.github.fowles.stochastic_strength.data.model.WorkoutSet
@@ -66,6 +68,25 @@ class BackupManagerTest {
         assertEquals(backup.exercises, db.exerciseDao().getAll())
         assertEquals(backup.workoutSessions, db.workoutSessionDao().getAll())
         assertEquals(backup.workoutSets, db.workoutSetDao().getAll())
+    }
+
+    @Test
+    fun destructiveImport_dropsAnyLiveSessionPlan() = runBlocking {
+        seed()
+        // A locally-open session with a live plan the controller stored for resume.
+        val openSid = db.workoutSessionDao().insert(WorkoutSession(startTime = 5000, endTime = null))
+        db.sessionPlanDao().upsertPlan(SessionPlan(sessionId = openSid, sessionReps = 8, rejectedIds = ""))
+        db.sessionPlanDao().insertRows(listOf(
+            SessionPlanRow(sessionId = openSid, position = 0, exerciseId = 1, sets = 3, circuitId = null,
+                sessionReps = 8, sessionWeight = 60f, repsPinned = false, weightPinned = false,
+                explicit = false, ended = false),
+        ))
+        val backup = manager.export()
+
+        manager.importDestructive(backup)
+
+        assertTrue(db.sessionPlanDao().sessionIdsWithPlan().isEmpty())
+        assertEquals(0, db.sessionPlanDao().getRows(openSid).size)
     }
 
     @Test

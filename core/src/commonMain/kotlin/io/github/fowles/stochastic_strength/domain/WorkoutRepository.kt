@@ -516,6 +516,7 @@ class WorkoutRepository(
     /** The live plan [saveSessionPlan] stored for [sessionId], or null when there is none to resume. */
     suspend fun loadSessionPlan(sessionId: Long): SavedSessionPlan? {
         val session = db.workoutSessionDao().getById(sessionId) ?: return null
+        if (session.endTime != null) return null
         val plan = db.sessionPlanDao().getPlan(sessionId) ?: return null
         val rows = db.sessionPlanDao().getRows(sessionId)
         return SavedSessionPlan(

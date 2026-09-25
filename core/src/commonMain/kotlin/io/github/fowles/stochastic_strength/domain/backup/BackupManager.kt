@@ -41,6 +41,8 @@ class BackupManager(
     suspend fun importDestructive(backup: WorkoutBackup) {
         db.transaction {
             db.workoutSetDao().deleteAll()
+            db.sessionPlanDao().deleteAllRows()
+            db.sessionPlanDao().deleteAllPlans()
             db.workoutSessionDao().deleteAll()
             db.exerciseHurtStateDao().deleteAll()
             db.baselineOverrideDao().deleteAll()

@@ -5,6 +5,8 @@ import io.github.fowles.stochastic_strength.data.inMemoryAppDatabase
 import io.github.fowles.stochastic_strength.data.model.Equipment
 import io.github.fowles.stochastic_strength.data.model.Exercise
 import io.github.fowles.stochastic_strength.data.model.MuscleGroup
+import io.github.fowles.stochastic_strength.data.model.SessionPlan
+import io.github.fowles.stochastic_strength.data.model.SessionPlanRow
 import io.github.fowles.stochastic_strength.data.model.WorkoutSession
 import io.github.fowles.stochastic_strength.domain.model.PlannedExercise
 import io.github.fowles.stochastic_strength.domain.model.SessionPlanSnapshot
@@ -87,6 +89,21 @@ class SessionPlanStorageTest {
         repo.saveSessionPlan(snapshot())                       // a late write from the controller
         assertNull(repo.loadSessionPlan(sessionId))
         assertEquals(5_000L, db.workoutSessionDao().getById(sessionId)!!.endTime)
+    }
+
+    @Test
+    fun loadSessionPlan_returnsNull_whenTheSessionIsClosed() = runBlocking {
+        // A plan row left behind under a session that later closed without going through
+        // closeSession (e.g. a race, or state predating this invariant) must not resurrect.
+        db.sessionPlanDao().upsertPlan(SessionPlan(sessionId = sessionId, sessionReps = 8, rejectedIds = ""))
+        db.sessionPlanDao().insertRows(listOf(
+            SessionPlanRow(sessionId = sessionId, position = 0, exerciseId = squat.id, sets = 3, circuitId = null,
+                sessionReps = 5, sessionWeight = 60f, repsPinned = false, weightPinned = false,
+                explicit = false, ended = false),
+        ))
+        db.workoutSessionDao().updateEndTime(sessionId, 9_000L)
+
+        assertNull(repo.loadSessionPlan(sessionId))
     }
 
     @Test

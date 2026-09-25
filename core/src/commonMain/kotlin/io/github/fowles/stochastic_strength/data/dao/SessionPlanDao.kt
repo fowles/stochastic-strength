@@ -29,4 +29,10 @@ interface SessionPlanDao {
 
     @Query("DELETE FROM session_plan WHERE sessionId = :sessionId")
     suspend fun deletePlan(sessionId: Long)
+
+    @Query("DELETE FROM session_plan")
+    suspend fun deleteAllPlans()
+
+    @Query("DELETE FROM session_plan_row")
+    suspend fun deleteAllRows()
 }
