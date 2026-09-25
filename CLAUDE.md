@@ -158,11 +158,15 @@ process alive when locked), `RestAlarmCollector` (one time-sensitive local notif
 `rest-over`, scheduled on entering a rest and cancelled on leaving it; `ForegroundNotificationPolicy`
 hides only it in the foreground) and `LiveActivityCollector` (a flat `LiveActivityContent` for
 `SwiftBridge.liveActivities`; countdowns are end dates, and ticks within `COUNTDOWN_TOLERANCE_MS`
-are the same countdown, so ActivityKit sees only real changes). Their decisions are pure functions
-tested in `ui/src/iosTest`; the HealthKit/UserNotifications/ActivityKit glue is thin and verified only
-in the Simulator — the unsigned Kotlin/Native test executable reaches no entitlement-gated service.
-`WorkoutSessionBus.sessionEnded` (`Saved(startMs, endMs)` | `Discarded`, emitted by `finishWorkout`
-and `discardWorkout`) exists for iOS; Android ignores it. `AppPermission.WorkoutInBackground` is
+are the same countdown, so ActivityKit sees only real changes; it also ends the activity
+unconditionally on `sessionEnded` — a no-op when nothing is showing — so a resumed session that
+finishes before this collector subscribes still clears its leftover activity). Their decisions are
+pure functions tested in `ui/src/iosTest`; the HealthKit/UserNotifications/ActivityKit glue is thin
+and verified only in the Simulator — the unsigned Kotlin/Native test executable reaches no
+entitlement-gated service. `WorkoutSessionBus.sessionEnded` (`Saved(startMs, endMs)` | `Discarded`,
+emitted by `finishWorkout` and `discardWorkout`, `replay = 1` so a collector that subscribes late —
+after the startup reconcile — still sees a resumed session's immediate finish) exists for iOS;
+Android ignores it. `AppPermission.WorkoutInBackground` is
 POST_NOTIFICATIONS on Android and notifications + Health on iOS. The Live Activity renders in the
 `StochasticStrengthLiveActivity` widget extension (`iosApp/LiveActivity/`), which links no Kotlin:
 `iosApp/Shared/` (`WorkoutActivityAttributes`, `WorkoutButtonIntent`) compiles into both targets and

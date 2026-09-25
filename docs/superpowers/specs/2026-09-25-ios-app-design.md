@@ -395,9 +395,12 @@ moving the workout controller into the container.
     `project.yml`'s top-level settings, shared by both targets.
 23. **Accepted edges of the startup reconcile** (not hit in the 3b pass):
     - The collectors start only after reconcile (≤ 5 s), so a resumed session that finishes at once
-      (the process died in its final rest) can emit `SessionEnd.Saved` before `WorkoutKeepAlive`
-      subscribes; the adopted HealthKit session is then not saved, and the next launch's reconcile
-      discards it.
+      (the process died in its final rest) can emit `SessionEnd.Saved` before `WorkoutKeepAlive` and
+      `LiveActivityCollector` subscribe. This is closed, not accepted: `WorkoutSessionBus.sessionEnded`
+      replays its last emission (`replay = 1`), so a late-subscribing collector still sees it — the
+      adopted HealthKit session is saved and the leftover Live Activity is ended on the same launch,
+      not "discarded by the next launch's reconcile" as an earlier draft of this line claimed. The
+      separate late-HealthKit-recovery edge below (F6) is unaffected and stays accepted.
     - A HealthKit recovery answer arriving after the 5 s timeout is accepted as a rare edge:
       `HealthKitWorkout` still adopts the recovered session although reconcile already decided
       `recovered=false`, so with no resumable session the stale session stays active and the next

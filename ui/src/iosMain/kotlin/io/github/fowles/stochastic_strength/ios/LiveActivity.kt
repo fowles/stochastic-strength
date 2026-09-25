@@ -5,6 +5,8 @@ import io.github.fowles.stochastic_strength.ui.workout.WorkoutCommand
 import io.github.fowles.stochastic_strength.ui.workout.WorkoutNotificationState
 import io.github.fowles.stochastic_strength.ui.workout.WorkoutSessionBus
 import io.github.fowles.stochastic_strength.util.nowMs
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 
 enum class LiveActivityKind { Warmup, Set, TimedSet, Rest }
 
@@ -104,21 +106,40 @@ internal fun liveActivityStep(shown: LiveActivityContent?, state: WorkoutNotific
     return if (next == shown) LiveActivityStep.None else LiveActivityStep.Update(next)
 }
 
-/** Runs [liveActivityStep] over the bus. */
+private sealed interface LiveActivityEvent {
+    data class State(val state: WorkoutNotificationState?) : LiveActivityEvent
+    /** A resumed session that finished before this collector subscribed leaves `shown == null`
+     * with `notificationState` never going live, so [liveActivityStep] never sees an End to fire.
+     * `sessionEnded` (replayed, see WorkoutSessionBus) closes that gap directly. */
+    data object Ended : LiveActivityEvent
+}
+
+/** Runs [liveActivityStep] over the bus, plus an unconditional end on [WorkoutSessionBus.sessionEnded] —
+ * `presenter.end()` is a no-op when nothing is showing (ActivityKitPresenter.end ends every activity
+ * of the type, or none). */
 internal class LiveActivityCollector(private val bus: WorkoutSessionBus, private val presenter: LiveActivityPresenter) {
     suspend fun run() {
         var shown: LiveActivityContent? = null
-        bus.notificationState.collect { state ->
-            when (val step = liveActivityStep(shown, state, nowMs())) {
-                is LiveActivityStep.Update -> {
-                    presenter.update(step.content)
-                    shown = step.content
+        merge(
+            bus.notificationState.map { LiveActivityEvent.State(it) },
+            bus.sessionEnded.map { LiveActivityEvent.Ended },
+        ).collect { event ->
+            when (event) {
+                is LiveActivityEvent.State -> when (val step = liveActivityStep(shown, event.state, nowMs())) {
+                    is LiveActivityStep.Update -> {
+                        presenter.update(step.content)
+                        shown = step.content
+                    }
+                    LiveActivityStep.End -> {
+                        presenter.end()
+                        shown = null
+                    }
+                    LiveActivityStep.None -> Unit
                 }
-                LiveActivityStep.End -> {
+                LiveActivityEvent.Ended -> {
                     presenter.end()
                     shown = null
                 }
-                LiveActivityStep.None -> Unit
             }
         }
     }
