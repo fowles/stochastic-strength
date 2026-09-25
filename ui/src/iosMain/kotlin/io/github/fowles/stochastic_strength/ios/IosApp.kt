@@ -6,6 +6,8 @@ import io.github.fowles.stochastic_strength.data.buildAppDatabase
 import io.github.fowles.stochastic_strength.domain.strava.StravaCredentials
 import io.github.fowles.stochastic_strength.ui.App
 import kotlin.concurrent.Volatile
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import platform.UIKit.UIViewController
 
@@ -41,7 +43,12 @@ object IosApp {
         runBlocking { c.start() }
         c.launchDerivedStateBackfill()
         container = c
-        health = HealthKitWorkout(logger)
+        val h = HealthKitWorkout(logger).also { health = it }
+        val bus = c.workoutSessionBus
+        // Platform surfaces follow the bus on the main thread — outside runBlocking (see kdoc).
+        c.applicationScope.launch(Dispatchers.Main) {
+            launch { WorkoutKeepAlive(bus, h) { c.openSessionStartMs() }.run() }
+        }
     }
 
     fun mainViewController(): UIViewController {
@@ -49,4 +56,7 @@ object IosApp {
         val platform = iosUiPlatform(checkNotNull(health))
         return ComposeUIViewController { App(c, platform) }
     }
+
+    private suspend fun AppContainer.openSessionStartMs(): Long? =
+        database.workoutSessionDao().getOpenSessions().maxOfOrNull { it.startTime }
 }
