@@ -1,0 +1,151 @@
+{
+  "tables": {
+    "knownLocations": [{
+      "latitude": 40.712776,
+      "name": "Home gym",
+      "id": 3,
+      "longitude": -74.005974
+    }],
+    "locationExcludedExercises": [{
+      "exerciseId": 2,
+      "locationId": 3
+    }],
+    "workoutSessions": [
+      {
+        "locationId": 3,
+        "stravaActivityId": 987654321012,
+        "startTime": 1757000000000,
+        "id": 10,
+        "endTime": 1757003600000
+      },
+      {
+        "locationId": null,
+        "stravaActivityId": null,
+        "startTime": 1757100000000,
+        "id": 11,
+        "endTime": null
+      }
+    ],
+    "exercises": [
+      {
+        "primaryMuscle": "QUADS",
+        "isTimed": false,
+        "secondaryMuscles": [
+          "GLUTES",
+          "HAMSTRINGS"
+        ],
+        "isDisliked": false,
+        "name": "Barbell Squat",
+        "isAsymmetric": false,
+        "equipment": "BARBELL",
+        "isUnilateral": false,
+        "id": 1
+      },
+      {
+        "primaryMuscle": "CORE",
+        "isTimed": true,
+        "secondaryMuscles": [],
+        "isDisliked": true,
+        "name": "Plank \"hold\" \\ é",
+        "isAsymmetric": true,
+        "equipment": "BODYWEIGHT",
+        "isUnilateral": false,
+        "id": 2
+      }
+    ],
+    "savedWorkouts": [{
+      "createdAt": 1755000000000,
+      "name": "",
+      "id": 7
+    }],
+    "savedWorkoutExercises": [
+      {
+        "reps": 5,
+        "exerciseId": 1,
+        "sets": 5,
+        "weight": 100,
+        "workoutId": 7,
+        "id": 8,
+        "position": 0,
+        "circuitId": 2
+      },
+      {
+        "reps": null,
+        "exerciseId": 2,
+        "sets": 3,
+        "weight": null,
+        "workoutId": 7,
+        "id": 9,
+        "position": 1,
+        "circuitId": null
+      }
+    ],
+    "exerciseHurtState": [{
+      "exerciseId": 1,
+      "asOf": 1757000900000,
+      "isHurt": true
+    }],
+    "workoutSets": [
+      {
+        "feedback": "RIR_2_4",
+        "completedAt": 1757000600000,
+        "exerciseId": 1,
+        "durationSeconds": null,
+        "targetReps": 5,
+        "targetWeight": 102.5,
+        "id": 100,
+        "sessionId": 10,
+        "setNumber": 1,
+        "circuitId": 1,
+        "actualReps": 5
+      },
+      {
+        "feedback": null,
+        "completedAt": null,
+        "exerciseId": 2,
+        "durationSeconds": 45,
+        "targetReps": 60,
+        "targetWeight": 0,
+        "id": 101,
+        "sessionId": 10,
+        "setNumber": 1,
+        "circuitId": null,
+        "actualReps": null
+      },
+      {
+        "feedback": "HURT",
+        "completedAt": 1757000900000,
+        "exerciseId": 1,
+        "durationSeconds": null,
+        "targetReps": 5,
+        "targetWeight": 0.10000000149011612,
+        "id": 102,
+        "sessionId": 10,
+        "setNumber": 2,
+        "circuitId": 1,
+        "actualReps": null
+      }
+    ],
+    "userProfile": [{
+      "preferredRepMax": null,
+      "strengthLevel": "MEDIUM",
+      "sex": "FEMALE",
+      "id": 1,
+      "preferredRepMin": 6,
+      "weightUnit": "LBS",
+      "preferredExerciseCount": 4
+    }],
+    "baselineOverrides": [{
+      "reason": "INITIAL",
+      "baselineWeight": 61.25,
+      "asOf": 1756000000000,
+      "muscleGroup": "CHEST",
+      "id": 5,
+      "sessionId": null
+    }]
+  },
+  "dbVersion": 21,
+  "format": "stochastic-strength-backup",
+  "exportedAt": 1758000000123,
+  "formatVersion": 1
+}

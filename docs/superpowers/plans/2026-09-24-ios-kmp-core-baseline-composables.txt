@@ -1,0 +1,507 @@
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.AppNavigation()
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.ExerciseSetSection(
+  stable name: String
+  sets: List<SummarySet>
+  stable weightUnit: WeightUnit
+  stable setWord: String? = @static "Set"
+)
+fun io.github.fowles.stochastic_strength.ui.rememberResumedAction(
+  stable action: Function0<Unit>
+): Function0<Unit>
+restartable skippable scheme("[androidx.compose.ui.UiComposable, [androidx.compose.ui.UiComposable], [androidx.compose.ui.UiComposable], [androidx.compose.ui.UiComposable]]") fun io.github.fowles.stochastic_strength.ui.WorkoutSummaryContent(
+  summary: WorkoutSummaryData?
+  stable modifier: Modifier? = @static <expression>
+  stable onExerciseTap: Function1<Long, Unit>? = @static null
+  stable belowDuration: @[ExtensionFunctionType] Function3<ColumnScope, Composer, Int, Unit>? = @static null
+  stable header: @[ExtensionFunctionType] Function3<ColumnScope, Composer, Int, Unit>
+  stable footer: @[ExtensionFunctionType] Function3<ColumnScope, Composer, Int, Unit>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.YoutubeFormCard(
+  stable exerciseName: String
+  stable modifier: Modifier? = @static <expression>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.about.AboutScreen(
+  stable onBack: Function0<Unit>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable, [androidx.compose.ui.UiComposable]]") fun io.github.fowles.stochastic_strength.ui.components.BackTopAppBar(
+  stable title: String
+  stable onBack: Function0<Unit>
+  stable actions: @[ExtensionFunctionType] Function3<RowScope, Composer, Int, Unit>? = @static <expression>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.components.CircuitRailGutter(
+  stable place: RowPlace
+  stable modifier: Modifier? = @static <expression>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable, [androidx.compose.ui.UiComposable], [androidx.compose.ui.UiComposable]]") fun io.github.fowles.stochastic_strength.ui.components.ExerciseRowScaffold(
+  stable place: RowPlace
+  stable sets: Int
+  stable onSetsChange: Function1<Int, Unit>
+  stable dragHandleModifier: Modifier
+  stable modifier: Modifier? = @static <expression>
+  stable trailing: @[ExtensionFunctionType] Function3<RowScope, Composer, Int, Unit>? = @static <expression>
+  stable body: @[ExtensionFunctionType] Function3<ColumnScope, Composer, Int, Unit>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable, [androidx.compose.ui.UiComposable]]") fun io.github.fowles.stochastic_strength.ui.components.LinkNodeHost(
+  stable linkedAbove: Boolean?
+  stable onToggleLink: Function0<Unit>
+  stable modifier: Modifier? = @static <expression>
+  stable swipeOffsetPx: Function0<Float>? = @static <expression>
+  stable content: Function2<Composer, Int, Unit>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable, [androidx.compose.ui.UiComposable]]") fun io.github.fowles.stochastic_strength.ui.components.CircuitBlockList(
+  rows: List<T>
+  stable rowId: Function1<T, Long>
+  stable onMove: Function2<@[ParameterName(name = 'from')] Int, @[ParameterName(name = 'to')] Int, Unit>
+  stable onLink: Function1<@[ParameterName(name = 'rowIndex')] Int, Unit>
+  stable onUnlink: Function1<@[ParameterName(name = 'rowIndex')] Int, Unit>
+  stable modifier: Modifier? = @static <expression>
+  stable row: Function8<@[ParameterName(name = 'row')] T, @[ParameterName(name = 'place')] RowPlace, @[ParameterName(name = 'rounds')] Int, @[ParameterName(name = 'dragHandleModifier')] Modifier, @[ParameterName(name = 'reportSwipeOffset')] Function1<Function0<Float>, Unit>, @[ParameterName(name = 'moveActions')] List<CustomAccessibilityAction>, Composer, Int, Unit>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.components.ValueStepper(
+  stable text: String
+  stable pinned: Boolean
+  stable unit: String?
+  stable onDecrement: Function0<Unit>
+  stable onIncrement: Function0<Unit>
+  stable onReset: Function0<Unit>
+  stable fewerDescription: String
+  stable moreDescription: String
+  stable modifier: Modifier? = @static <expression>
+  stable canDecrement: Boolean = @static true
+  stable canIncrement: Boolean = @static true
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.components.SuggestionNote(
+  stable pinnedKg: Float?
+  stable suggestedKg: Float
+  stable unit: WeightUnit
+  stable modifier: Modifier? = @static <expression>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable, [androidx.compose.ui.UiComposable], [androidx.compose.ui.UiComposable]]") fun io.github.fowles.stochastic_strength.ui.components.ExerciseRowBody(
+  stable name: String
+  stable timedText: String?
+  stable reps: Function2<Composer, Int, Unit>
+  stable extra: Function2<Composer, Int, Unit>? = @static <expression>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable, [androidx.compose.ui.UiComposable], [androidx.compose.ui.UiComposable]]") fun io.github.fowles.stochastic_strength.ui.components.WeightOrBodyweightTrailing(
+  stable showWeight: Boolean
+  stable isBodyweight: Boolean
+  stable stepper: @[ExtensionFunctionType] Function3<ColumnScope, Composer, Int, Unit>
+  stable note: @[ExtensionFunctionType] Function3<ColumnScope, Composer, Int, Unit>? = @static <expression>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.components.ExerciseRowScaffoldPreview()
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.components.ExerciseFilterChips(
+  stable selectedMuscle: MuscleGroup?
+  stable selectedEquipment: Equipment?
+  stable onMuscle: Function1<MuscleGroup?, Unit>
+  stable onEquipment: Function1<Equipment?, Unit>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.components.ExercisePickerSheet(
+  stable exercises: List<Exercise>
+  stable excludeIds: Set<Long>
+  stable onPick: Function1<Long, Unit>
+  stable onDismiss: Function0<Unit>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.components.LoadingBox(
+  stable contentPadding: PaddingValues
+  stable modifier: Modifier? = @static <expression>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.components.NameDialog(
+  stable title: String
+  stable placeholder: String
+  stable confirmLabel: String? = @static "Save"
+  stable onConfirm: Function1<String, Unit>
+  stable onDismiss: Function0<Unit>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.components.SavedWorkoutPickerDialog(
+  stable title: String
+  workouts: List<SavedWorkoutDetail>?
+  stable onPick: Function1<Long, Unit>
+  stable onDismiss: Function0<Unit>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.components.SectionHeader(
+  stable title: String
+  stable verticalPadding: Dp = @static <expression>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.components.Sparkline(
+  stable values: List<Float>
+  stable color: Color
+  stable modifier: Modifier? = @static <expression>
+  stable width: Dp = @static <expression>
+  stable height: Dp = @static <expression>
+  stable strokeWidth: Dp = @static <expression>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.debug.ExerciseCoefficientDetailScreen(
+  stable exerciseId: Long
+  stable onBack: Function0<Unit>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.debug.CrossTuningTab(
+  frame: FrameView?
+  stable highlightedName: String?
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.debug.TraceTab(
+  frame: FrameView?
+  stable weightUnit: WeightUnit
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.debug.PrescriptionTraceSection(
+  trace: PrescriptionTrace
+  stable weightUnit: WeightUnit
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.debug.ProgressionLegend(
+  series: List<ProgressionChartSeries>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.debug.ProgressionNumericHeader(
+  stable own: String
+  stable siblings: String
+  stable merged: String
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.debug.components.DivergingBar(
+  stable value: Float
+  stable maxMagnitude: Float
+  stable modifier: Modifier? = @static <expression>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.debug.components.CrossTuningSection(
+  rows: List<CrossTuningRow>
+  stable highlightedName: String? = @static null
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.debug.components.CrossTuningItem(
+  row: CrossTuningRow
+  stable highlighted: Boolean
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.debug.components.ContributionBar(
+  stable contribution: Float
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.debug.components.ExerciseProgressionChart(
+  series: List<ProgressionChartSeries>
+  stable yFormatter: Function1<Float, String>
+  stable modifier: Modifier? = @static <expression>
+  stable selectedSessionEpochDay: Long? = @static null
+  stable onSelectEpochDay: Function1<Long, Unit>? = @static <expression>
+  stable tooltipLabel: Function1<@[ParameterName(name = 'epochDay')] Long, CharSequence>? = @static <expression>
+  stable yRange: ClosedFloatingPointRange<Double>? = @static null
+)
+fun io.github.fowles.stochastic_strength.ui.debug.components.progressionColors()
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.exercises.ExerciseDetailScreen(
+  stable exerciseId: Long
+  stable onBack: Function0<Unit>
+  stable onDebugStats: Function0<Unit>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.exercises.ExerciseChart(
+  primaryPoints: List<ChartPoint>
+  shadowPoints: List<ChartPoint>
+  estimatePoints: List<ChartPoint>
+  stable weightUnit: WeightUnit
+  stable onDaySelected: Function1<Long?, Unit>
+  stable yRange: ClosedFloatingPointRange<Double>?
+  stable modifier: Modifier? = @static <expression>
+)
+fun io.github.fowles.stochastic_strength.ui.exercises.rememberSelectionMarker(
+  stable weightUnit: WeightUnit
+  stable estimateColor: Color
+): DefaultCartesianMarker
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.exercises.SelectedDayDetail(
+  stable day: Long
+  stable exercise: Exercise
+  primarySets: List<WorkoutSet>
+  shadowSets: List<ExerciseSetEntry>
+  stable weightUnit: WeightUnit
+  stable modifier: Modifier? = @static <expression>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.exercises.ExercisesScreen(
+  stable onExerciseTap: Function1<Long, Unit>
+  stable onBack: Function0<Unit>
+  viewModel: ExercisesViewModel? = @dynamic <expression>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.exercises.SectionHeaderBar(
+  stable label: String
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.exercises.ExerciseRow(
+  stable exercise: Exercise
+  stable isHurt: Boolean
+  stable sparkline: List<Float>?
+  stable onClick: Function0<Unit>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.exercises.StatusBadge(
+  stable label: String
+  stable containerColor: Color
+  stable contentColor: Color
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.history.HighlightCard(
+  stable text: String
+  stable modifier: Modifier? = @static <expression>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.history.HistoryScreen(
+  stable onSessionTap: Function1<Long, Unit>
+  stable onBack: Function0<Unit>
+  viewModel: HistoryViewModel? = @dynamic <expression>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.history.HistoryScreenContent(
+  state: HistoryState
+  stable onSessionTap: Function1<Long, Unit>
+  stable onBack: Function0<Unit>
+  stable onInspireMe: Function0<Unit>
+  stable onClearMessage: Function0<Unit>
+  stable onExport: Function1<Uri, Unit>
+  stable onImport: Function2<Uri, ImportMode, Unit>
+  stable onRequestDelete: Function1<Long, Unit>
+  stable onCancelDelete: Function0<Unit>
+  stable onConfirmDelete: Function0<Unit>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.history.MonthDividerRow(
+  unstable month: YearMonth
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.history.SessionRow(
+  item: SessionListItem
+  stable onClick: Function0<Unit>
+  stable onDelete: Function0<Unit>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.history.MonthCalendar(
+  unstable workoutDays: Set<LocalDate>
+  stable onDayTap: Function1<LocalDate, Unit>
+  stable modifier: Modifier? = @static <expression>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.history.MonthColumn(
+  unstable month: YearMonth
+  unstable workoutDays: Set<LocalDate>
+  stable onDayTap: Function1<LocalDate, Unit>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.history.WeekdayHeader()
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.history.MonthGrid(
+  unstable month: YearMonth
+  unstable workoutDays: Set<LocalDate>
+  stable onDayTap: Function1<LocalDate, Unit>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.history.DayCell(
+  stable dayNumber: Int
+  stable isWorkout: Boolean
+  stable onTap: Function0<Unit>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.home.HomeScreen(
+  stable onStartWorkout: Function0<Unit>
+  stable onHistory: Function0<Unit>
+  stable onExercises: Function0<Unit>
+  stable onWorkouts: Function0<Unit>
+  stable onLocations: Function0<Unit>
+  stable onAbout: Function0<Unit>
+  viewModel: HomeViewModel? = @dynamic <expression>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.home.ReadyContent(
+  stable onStart: Function0<Unit>
+  stable onHistory: Function0<Unit>
+  stable onExercises: Function0<Unit>
+  stable onWorkouts: Function0<Unit>
+  stable onLocations: Function0<Unit>
+  stable onAbout: Function0<Unit>
+  stable modifier: Modifier? = @static <expression>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.home.ProfileSetupContent(
+  stable onConfirm: Function3<Sex, StrengthLevel, WeightUnit, Unit>
+  stable modifier: Modifier? = @static <expression>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.home.SelectableButton(
+  stable label: String
+  stable selected: Boolean
+  stable onClick: Function0<Unit>
+  stable modifier: Modifier? = @static <expression>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.locations.LocationEditScreen(
+  stable locationId: Long
+  stable onBack: Function0<Unit>
+  viewModel: LocationEditViewModel? = @dynamic <expression>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.locations.LocationsScreen(
+  stable onLocationTap: Function1<Long, Unit>
+  stable onBack: Function0<Unit>
+  viewModel: LocationsViewModel? = @dynamic <expression>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.savedworkouts.SavedWorkoutEditScreen(
+  stable workoutId: Long
+  stable onBack: Function0<Unit>
+  viewModel: SavedWorkoutEditViewModel? = @dynamic <expression>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.savedworkouts.EntryRow(
+  stable entry: SavedWorkoutEntry
+  stable place: RowPlace
+  stable sets: Int
+  stable dragHandleModifier: Modifier
+  stable suggester: RowSuggester?
+  stable weightUnit: WeightUnit?
+  stable onRemove: Function0<Unit>
+  stable onRepsChange: Function1<Int?, Unit>
+  stable onWeightChange: Function1<Float?, Unit>
+  stable onSetsChange: Function1<Int, Unit>
+  stable reportSwipeOffset: Function1<Function0<Float>, Unit>
+  stable moveActions: List<CustomAccessibilityAction>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.savedworkouts.SavedWorkoutsScreen(
+  stable onWorkoutTap: Function1<Long, Unit>
+  stable onBack: Function0<Unit>
+  viewModel: SavedWorkoutsViewModel? = @dynamic <expression>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.strava.StravaExportButton(
+  stable onExportToStrava: Function0<Unit>
+  stravaState: StravaExportState
+  stable modifier: Modifier? = @static <expression>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.summary.SummaryScreen(
+  stable sessionId: Long
+  stable onDone: Function0<Unit>
+  stable onBack: Function0<Unit>? = @static null
+  stable onExerciseTap: Function1<Long, Unit>? = @static null
+  viewModel: SummaryViewModel? = @dynamic <expression>
+)
+restartable skippable scheme("[0, [0]]") fun io.github.fowles.stochastic_strength.ui.theme.StochasticStrengthTheme(
+  stable darkTheme: Boolean = @dynamic <expression>
+  stable content: Function2<Composer, Int, Unit>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable, [androidx.compose.ui.UiComposable]]") fun io.github.fowles.stochastic_strength.ui.workout.ActiveSetContent(
+  state: ActiveSet
+  stable weightUnit: WeightUnit
+  stable onFeedback: Function1<SetFeedback, Unit>
+  stable onStartTimedSet: Function0<Unit>
+  stable actions: Function2<Composer, Int, Unit>? = @static <expression>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable, [androidx.compose.ui.UiComposable]]") fun io.github.fowles.stochastic_strength.ui.workout.TimedSetContent(
+  state: ActiveSet
+  stable onStartTimedSet: Function0<Unit>
+  stable onFeedback: Function1<SetFeedback, Unit>
+  stable actions: Function2<Composer, Int, Unit>? = @static <expression>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable, [androidx.compose.ui.UiComposable], [androidx.compose.ui.UiComposable]]") fun io.github.fowles.stochastic_strength.ui.workout.ExerciseSetLayout(
+  stable exercise: Exercise
+  stable progressLabel: String
+  stable progressColor: Color
+  stable weight: Float
+  stable reps: Int
+  stable weightUnit: WeightUnit
+  stable menu: Function2<Composer, Int, Unit>? = @static <expression>
+  stable bottomContent: Function2<Composer, Int, Unit>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.workout.FeedbackButtons(
+  stable weighted: Boolean
+  stable onFeedback: Function1<SetFeedback, Unit>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.workout.DoneContent(
+  doneSummary: WorkoutSummaryData?
+  stable highlight: String?
+  stravaState: StravaExportState
+  stable onExportToStrava: Function0<Unit>
+  stable onDone: Function0<Unit>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.workout.PlanPreviewContent(
+  state: PlanPreview
+  stable weightUnit: WeightUnit
+  stable onStart: Function0<Unit>
+  stable onReplace: Function2<@[ParameterName(name = 'exerciseId')] Long, @[ParameterName(name = 'reason')] ExerciseRemovalReason, Unit>
+  stable onSetExerciseCount: Function1<Int, Unit>
+  stable onSetRepRange: Function2<@[ParameterName(name = 'repMin')] Int, @[ParameterName(name = 'repMax')] Int, Unit>
+  stable onAdjustWeight: Function2<@[ParameterName(name = 'exerciseId')] Long, @[ParameterName(name = 'steps')] Int, Unit>
+  stable onMove: Function2<@[ParameterName(name = 'from')] Int, @[ParameterName(name = 'to')] Int, Unit>
+  stable onLink: Function1<@[ParameterName(name = 'rowIndex')] Int, Unit>
+  stable onUnlink: Function1<@[ParameterName(name = 'rowIndex')] Int, Unit>
+  stable onSetSets: Function2<@[ParameterName(name = 'exerciseId')] Long, @[ParameterName(name = 'sets')] Int, Unit>
+  stable onSetReps: Function2<@[ParameterName(name = 'exerciseId')] Long, @[ParameterName(name = 'reps')] Int, Unit>
+  stable onResetReps: Function1<@[ParameterName(name = 'exerciseId')] Long, Unit>
+  stable onResetWeight: Function1<@[ParameterName(name = 'exerciseId')] Long, Unit>
+  stable suggestWeight: Function1<PlannedExercise, Float>
+  stable onEditLocation: Function1<@[ParameterName(name = 'locationId')] Long, Unit>
+  stable onExerciseTap: Function1<@[ParameterName(name = 'exerciseId')] Long, Unit>
+  stable hasSavedWorkouts: Boolean
+  stable onAddExercise: Function0<Unit>
+  stable onLoadWorkout: Function0<Unit>
+  stable onAppendWorkout: Function0<Unit>
+  stable onSaveWorkout: Function0<Unit>
+  stable onRandomize: Function0<Unit>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.workout.ExercisePreviewRow(
+  stable planned: PlannedExercise
+  stable weightUnit: WeightUnit
+  stable place: RowPlace
+  stable sets: Int
+  stable dragHandleModifier: Modifier
+  stable suggestedWeight: Float
+  stable onReplace: Function1<ExerciseRemovalReason, Unit>
+  stable onAdjustWeight: Function1<Int, Unit>
+  stable onRepsChange: Function1<Int, Unit>
+  stable onResetReps: Function0<Unit>
+  stable onResetWeight: Function0<Unit>
+  stable onTap: Function0<Unit>
+  stable onSetsChange: Function1<Int, Unit>
+  stable flag: RowFlag?
+  stable reportSwipeOffset: Function1<Function0<Float>, Unit>
+  stable moveActions: List<CustomAccessibilityAction>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.workout.ExerciseActionRow(
+  stable name: String
+  stable onAction: Function1<ExerciseRemovalReason, Unit>
+  stable modifier: Modifier? = @static <expression>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.workout.PlanPreviewMenu(
+  stable hasSavedWorkouts: Boolean
+  stable onAddExercise: Function0<Unit>
+  stable onLoadWorkout: Function0<Unit>
+  stable onAppendWorkout: Function0<Unit>
+  stable onSaveWorkout: Function0<Unit>
+  stable onRandomize: Function0<Unit>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.workout.RestingContent(
+  state: Resting
+  stable weightUnit: WeightUnit
+  stable onSkipRest: Function0<Unit>
+  stable onUndo: Function0<Unit>
+  stable onReduceWeight: Function1<Int, Unit>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.workout.WeightReductionCard(
+  stable sessionReps: Int
+  stable sessionWeight: Float
+  stable weightUnit: WeightUnit
+  stable applied: Boolean
+  stable showWeightDelta: Boolean
+  stable onRepsSelected: Function1<Int, Unit>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.workout.NextExerciseCard(
+  stable title: String
+  stable exerciseName: String
+  stable weight: Float
+  stable usesBarPlates: Boolean
+  stable weightUnit: WeightUnit
+  stable roundLabel: String? = @static null
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.workout.RemainingExerciseList(
+  stable exercises: List<PlannedExercise>
+  stable done: Map<Long, Int>
+  stable currentExerciseIndex: Int
+  stable modifier: Modifier? = @static <expression>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.workout.RemainingExerciseRow(
+  stable name: String
+  row: Row
+  stable place: RowPlace
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.workout.SetActionsMenu(
+  stable weightAdjustable: Boolean
+  stable onAdjustWeight: Function0<Unit>
+  stable onSwapNoEquipment: Function0<Unit>
+  stable onSwapDislike: Function0<Unit>
+  stable onEndExercise: Function0<Unit>
+  stable onStopWorkout: Function0<Unit>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable, [androidx.compose.ui.UiComposable]]") fun io.github.fowles.stochastic_strength.ui.workout.WarmupSetContent(
+  state: ActiveSet
+  stable weightUnit: WeightUnit
+  stable onDone: Function0<Unit>
+  stable actions: Function2<Composer, Int, Unit>? = @static <expression>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.workout.WeightAdjustDialog(
+  stable exerciseName: String
+  stable startWeight: Float
+  stable usesBarPlates: Boolean
+  stable weightUnit: WeightUnit
+  stable onConfirm: Function1<Float, Unit>
+  stable onDismiss: Function0<Unit>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun io.github.fowles.stochastic_strength.ui.workout.WorkoutScreen(
+  stable onWorkoutDone: Function0<Unit>
+  stable onEditLocation: Function1<@[ParameterName(name = 'locationId')] Long, Unit>
+  stable onExerciseTap: Function1<@[ParameterName(name = 'exerciseId')] Long, Unit>
+  viewModel: WorkoutViewModel? = @dynamic <expression>
+)
