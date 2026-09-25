@@ -21,6 +21,7 @@ import io.github.fowles.stochastic_strength.domain.WeightFormatter
 import io.github.fowles.stochastic_strength.domain.WorkoutRepository
 import io.github.fowles.stochastic_strength.domain.belief.Belief
 import io.github.fowles.stochastic_strength.domain.WorkoutPlanner
+import io.github.fowles.stochastic_strength.domain.model.SavedSessionPlan
 import io.github.fowles.stochastic_strength.domain.model.SavedWorkoutEntry
 import io.github.fowles.stochastic_strength.data.model.WorkoutSession
 import io.github.fowles.stochastic_strength.ui.loadWorkoutSummary
@@ -1952,5 +1953,148 @@ class WorkoutSessionControllerTest {
         val after = awaitState<WorkoutState.ActiveSet>()
         assertEquals(lastWarmupState.warmupSetIndex, after.warmupSetIndex)
         assertEquals(lastWarmupState.exerciseIndex, after.exerciseIndex)
+    }
+
+    /** Polls storage until the controller's writer has stored a plan matching [predicate]. */
+    private suspend fun awaitSavedPlan(
+        repo: WorkoutRepository, sessionId: Long, timeoutMs: Long = 2000,
+        predicate: (SavedSessionPlan) -> Boolean = { true },
+    ): SavedSessionPlan {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            repo.loadSessionPlan(sessionId)?.takeIf(predicate)?.let { return it }
+            delay(20)
+        }
+        error("No matching stored plan for session $sessionId; had ${repo.loadSessionPlan(sessionId)}")
+    }
+
+    /** A second controller over the same database — what a relaunched process builds. */
+    private suspend fun relaunch(f: PreviewFixture, sessionId: Long): WorkoutSessionController {
+        val c = WorkoutSessionController(f.db, f.repo, WorkoutSessionBus(), scope)
+        assertTrue(c.resumeSession(sessionId, WeightUnit.KG))
+        return c
+    }
+
+    private suspend fun startedFixture(count: Int): Pair<PreviewFixture, Long> {
+        val f = previewFixture(count = count)
+        f.controller.startFirstExercise()
+        val s = awaitActive(f.controller)
+        return f to s.sessionId
+    }
+
+    @Test
+    fun resume_midRest_landsInTheRestWithTheTimeLeft_andUndoWorks() = runBlocking {
+        val (f, sessionId) = startedFixture(count = 2)
+        val id = performSet(f.controller)
+        awaitSavedPlan(f.repo, sessionId)
+        val c = relaunch(f, sessionId)
+        val rest = c.state.value as WorkoutState.Resting
+        assertNull(rest.staged)
+        assertTrue(rest.secondsRemaining in 1..WorkoutSessionController.REST_SECONDS)
+        assertEquals(1, rest.done[id])
+        c.undoLastSet()
+        val back = awaitActive(c) { it.plannedExercise.exercise.id == id }
+        assertEquals(0, back.setIndex)
+        assertEquals(0, f.db.workoutSetDao().getSetsForSession(sessionId).size)
+    }
+
+    @Test
+    fun resume_afterTheRestExpired_landsOnTheNextSet() = runBlocking {
+        val (f, sessionId) = startedFixture(count = 1)
+        val id = performSet(f.controller)
+        awaitSavedPlan(f.repo, sessionId)
+        // The process died and the user came back ten minutes later.
+        f.db.openHelper.writableDatabase.execSQL("UPDATE workout_sets SET completedAt = completedAt - 600000")
+        val c = relaunch(f, sessionId)
+        val s = c.state.value as WorkoutState.ActiveSet
+        assertEquals(id, s.plannedExercise.exercise.id)
+        assertEquals(1, s.setIndex)
+        assertNull(s.warmupSetIndex)
+    }
+
+    @Test
+    fun resume_afterEndExercise_skipsTheEndedExercise() = runBlocking {
+        val (f, sessionId) = startedFixture(count = 2)
+        val first = performSet(f.controller)
+        f.controller.skipRest()
+        awaitActive(f.controller) { it.warmupSetIndex == null }
+        f.controller.endCurrentExercise()
+        f.controller.skipRest()                                  // commit the staged end
+        val next = awaitActive(f.controller) { it.plannedExercise.exercise.id != first }
+        awaitSavedPlan(f.repo, sessionId) { saved -> saved.rows.first { it.exerciseId == first }.ended }
+        f.db.openHelper.writableDatabase.execSQL("UPDATE workout_sets SET completedAt = completedAt - 600000")
+        val c = relaunch(f, sessionId)
+        assertEquals(next.plannedExercise.exercise.id, (c.state.value as WorkoutState.ActiveSet).plannedExercise.exercise.id)
+    }
+
+    @Test
+    fun resume_afterHurt_movesPastTheHurtExercise() = runBlocking {
+        val (f, sessionId) = startedFixture(count = 2)
+        val hurt = performSet(f.controller, SetFeedback.HURT)
+        awaitSavedPlan(f.repo, sessionId) { saved -> saved.rows.first { it.exerciseId == hurt }.ended }
+        val c = relaunch(f, sessionId)
+        assertTrue(c.state.value is WorkoutState.Resting)
+        c.skipRest()
+        assertTrue(awaitActive(c).plannedExercise.exercise.id != hurt)
+    }
+
+    @Test
+    fun resume_duringAStagedRest_isUndo() = runBlocking {
+        val (f, sessionId) = startedFixture(count = 1)
+        val before = awaitActive(f.controller)
+        f.controller.stopWorkout()                               // staged: nothing committed yet
+        awaitState<WorkoutState.Resting>(f.controller)
+        awaitSavedPlan(f.repo, sessionId)
+        val c = relaunch(f, sessionId)
+        val s = c.state.value as WorkoutState.ActiveSet
+        assertEquals(before.exerciseIndex, s.exerciseIndex)
+        assertEquals(before.setIndex, s.setIndex)
+        assertNull(f.db.workoutSessionDao().getById(sessionId)!!.endTime)
+    }
+
+    @Test
+    fun resume_keepsAnAdjustedWeight() = runBlocking {
+        val (f, sessionId) = startedFixture(count = 1)
+        val s = awaitActive(f.controller)
+        val newWeight = s.plannedExercise.sessionWeight + 10f
+        f.controller.setActiveSetWeight(newWeight)
+        f.controller.skipRest()                                  // commit the staged adjust
+        val adjusted = awaitActive(f.controller) { it.plannedExercise.sessionWeight != s.plannedExercise.sessionWeight }
+        awaitSavedPlan(f.repo, sessionId) { it.rows[0].sessionWeight == adjusted.plannedExercise.sessionWeight }
+        val c = relaunch(f, sessionId)
+        assertEquals(adjusted.plannedExercise.sessionWeight, (c.state.value as WorkoutState.ActiveSet).plannedExercise.sessionWeight)
+    }
+
+    @Test
+    fun resume_midCircuit_continuesTheRoundRobin() = runBlocking {
+        val (f, ids) = circuitSession(rounds = 2)
+        val sessionId = awaitActive(f.controller).sessionId
+        performSet(f.controller); f.controller.skipRest()        // ids[0], round 1
+        performSet(f.controller)                                 // ids[1], round 1 — now resting
+        awaitSavedPlan(f.repo, sessionId)
+        f.db.openHelper.writableDatabase.execSQL("UPDATE workout_sets SET completedAt = completedAt - 600000")
+        val c = relaunch(f, sessionId)
+        val s = c.state.value as WorkoutState.ActiveSet
+        assertEquals(ids[0], s.plannedExercise.exercise.id)
+        assertEquals(1, s.setIndex)                              // round 2
+    }
+
+    @Test
+    fun finishing_dropsTheStoredPlan() = runBlocking {
+        val (f, sessionId) = startedFixture(count = 1)
+        awaitSavedPlan(f.repo, sessionId)
+        f.controller.stopWorkout()
+        f.controller.skipRest()
+        awaitState<WorkoutState.Done>(f.controller)
+        val deadline = System.currentTimeMillis() + 2000
+        while (f.repo.loadSessionPlan(sessionId) != null && System.currentTimeMillis() < deadline) delay(20)
+        assertNull(f.repo.loadSessionPlan(sessionId))
+    }
+
+    @Test
+    fun resume_withNoStoredPlan_returnsFalse() = runBlocking {
+        val c = WorkoutSessionController(db, repository, WorkoutSessionBus(), scope)
+        assertFalse(c.resumeSession(sessionId = 424242L, weightUnit = WeightUnit.KG))
+        assertEquals(WorkoutState.Loading, c.state.value)
     }
 }

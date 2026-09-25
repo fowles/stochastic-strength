@@ -226,20 +226,29 @@ class WorkoutRepository(
     }
 
     /**
-     * Closes every session process death left open (`endTime IS NULL`). Call this at process
-     * start, before [replayDerivedState] — a fresh process has no live controller, so no
-     * in-progress session can be hit. Per CLAUDE.md ("no restore after process death") this never
-     * resumes a session, only closes it: one with no logged sets is deleted, otherwise `endTime`
-     * becomes its latest set's `completedAt` (falling back to `startTime` if none have one) so its
-     * sets flow into the next replay.
+     * Sorts the sessions a dead process left open (`endTime IS NULL`). Call at process start, before
+     * [replayDerivedState] and before any UI exists, so no live controller owns any of them.
+     *
+     * The newest one with a stored live plan and activity (its latest set, else its start) within
+     * [RESUME_WINDOW_MS] stays open and is returned: the app resumes it. Every other one is closed as
+     * always — no logged sets → deleted; otherwise `endTime` becomes its latest set's `completedAt`
+     * (falling back to `startTime`) so its sets fold into the next replay — and its stored plan dropped.
      */
-    suspend fun closeOrphanedSessions() = db.transaction {
+    suspend fun closeOrphanedSessions(now: Long = currentNowMs()): Long? = db.transaction {
         val orphans = db.workoutSessionDao().getOpenSessions()
-        if (orphans.isEmpty()) return@transaction
+        if (orphans.isEmpty()) return@transaction null
         // Unfiltered: a session whose only set row has no completedAt (e.g. round-tripped
         // verbatim by backup import) still has a set row and must not be deleted as empty.
         val setsBySession = db.workoutSetDao().getAllSetsForSessions(orphans.map { it.id }).groupBy { it.sessionId }
+        val withPlan = db.sessionPlanDao().sessionIdsWithPlan().toSet()
+        fun lastActivity(s: WorkoutSession): Long =
+            setsBySession[s.id]?.mapNotNull { it.completedAt }?.maxOrNull() ?: s.startTime
+        val resume = orphans
+            .filter { it.id in withPlan && now - lastActivity(it) <= RESUME_WINDOW_MS }
+            .maxByOrNull { lastActivity(it) }
         for (session in orphans) {
+            if (session.id == resume?.id) continue
+            deleteSessionPlan(session.id)
             val sets = setsBySession[session.id]
             if (sets.isNullOrEmpty()) {
                 db.workoutSessionDao().deleteById(session.id)
@@ -248,6 +257,7 @@ class WorkoutRepository(
                 db.workoutSessionDao().updateEndTime(session.id, latest)
             }
         }
+        resume?.id
     }
 
     suspend fun replayDerivedState() = replayMutex.withLock {
@@ -655,4 +665,8 @@ class WorkoutRepository(
         )
     }
 
+    companion object {
+        /** How long a workout killed mid-session stays resumable before startup closes it instead. */
+        const val RESUME_WINDOW_MS = 12 * 60 * 60 * 1000L
+    }
 }

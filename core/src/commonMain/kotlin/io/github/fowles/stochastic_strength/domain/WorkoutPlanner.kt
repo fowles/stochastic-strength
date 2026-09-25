@@ -3,6 +3,7 @@ package io.github.fowles.stochastic_strength.domain
 import io.github.fowles.stochastic_strength.data.model.Equipment
 import io.github.fowles.stochastic_strength.data.model.Exercise
 import io.github.fowles.stochastic_strength.data.model.MuscleGroup
+import io.github.fowles.stochastic_strength.data.model.SessionPlanRow
 import io.github.fowles.stochastic_strength.data.model.SetFeedback
 import io.github.fowles.stochastic_strength.data.model.WeightUnit
 import io.github.fowles.stochastic_strength.data.model.WorkoutSet
@@ -158,6 +159,25 @@ class WorkoutPlanner(
     /** Re-prices a row's duration after its set count changed; weight and warmups are untouched. */
     fun restampDuration(pe: PlannedExercise): PlannedExercise =
         pe.copy(estimatedSeconds = durationOf(pe, pe.sessionReps, pe.warmupSets))
+
+    /**
+     * A stored session row rebuilt as the session had it: its own weight, reps, sets and pins — never
+     * repriced, since the user may have adjusted them mid-workout — with warmups and duration recomputed
+     * from that weight, exactly as pricing computes them.
+     */
+    fun restore(exercise: Exercise, row: SessionPlanRow): PlannedExercise {
+        val warmups = if (exercise.isTimed) emptyList() else computeWarmupSets(row.sessionWeight, exercise)
+        return restampDuration(PlannedExercise(
+            exercise = exercise,
+            sessionWeight = row.sessionWeight,
+            sessionReps = row.sessionReps,
+            warmupSets = warmups,
+            sets = row.sets,
+            circuitId = row.circuitId,
+            repsPinned = row.repsPinned,
+            weightPinned = row.weightPinned,
+        ))
+    }
 
     fun computeWarmupSets(weightKg: Float, exercise: Exercise? = null): List<WarmupSet> {
         // Non-bar lifts (bodyweight/dumbbell/etc.) and asymmetric barbells (T-Bar, Landmine)

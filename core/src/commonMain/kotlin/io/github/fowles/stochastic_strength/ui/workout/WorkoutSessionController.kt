@@ -27,6 +27,7 @@ import io.github.fowles.stochastic_strength.domain.history.RestQuips
 import io.github.fowles.stochastic_strength.domain.model.PlannedExercise
 import io.github.fowles.stochastic_strength.domain.model.SavedWorkoutDetail
 import io.github.fowles.stochastic_strength.domain.model.SavedWorkoutEntry
+import io.github.fowles.stochastic_strength.domain.model.SessionPlanSnapshot
 import io.github.fowles.stochastic_strength.domain.model.WorkoutPlan
 import io.github.fowles.stochastic_strength.util.nowMs
 import kotlin.random.Random
@@ -100,12 +101,27 @@ class WorkoutSessionController(
     private var timedSetTimerJob: Job? = null
     private var addExerciseJob: Job? = null
 
+    /**
+     * The newest committed plan waiting to be stored for resume. Conflated — only the latest matters —
+     * and drained by one writer, so writes never race each other. The rest countdown re-sends an equal
+     * snapshot every second; the writer skips those.
+     */
+    private val planWrites = Channel<SessionPlanSnapshot>(Channel.CONFLATED)
+
     init {
         scope.launch {
             try {
                 awaitCancellation()
             } finally {
                 bus.notificationState.value = null
+            }
+        }
+        scope.launch {
+            var last: SessionPlanSnapshot? = null
+            for (snapshot in planWrites) {
+                if (snapshot == last) continue
+                repository.saveSessionPlan(snapshot)
+                last = snapshot
             }
         }
     }
@@ -148,6 +164,56 @@ class WorkoutSessionController(
         if (routine == null) adjustExerciseCount(preferredExerciseCount)
         maybeNoteDetraining()
         return routine
+    }
+
+    /**
+     * Rebuilds an open session after its process died, from what it last committed: the plan from
+     * storage, position from the logged sets plus the rows stored as ended (derived, as always — never a
+     * stored index), and the rest from the last set's timestamp. Returns false, leaving the controller on
+     * Loading, when nothing was stored for [sessionId].
+     */
+    suspend fun resumeSession(sessionId: Long, weightUnit: WeightUnit): Boolean {
+        val saved = repository.loadSessionPlan(sessionId) ?: return false
+        this.weightUnit = weightUnit
+        sessionLocationId = saved.session.locationId
+        val p = repository.buildPlanner(sessionLocationId, weightUnit)
+        adoptPlanner(p)
+        val rows = saved.rows.filter { it.exerciseId in saved.exercisesById }
+        explicitIds.clear()
+        explicitIds += rows.filter { it.explicit }.map { it.exerciseId }
+        val plan = WorkoutPlan(
+            exercises = rows.map { p.restore(saved.exercisesById.getValue(it.exerciseId), it) },
+            locationId = sessionLocationId,
+            sessionReps = saved.sessionReps,
+            sessionRejectedIds = saved.rejectedIds,
+        )
+        val logged = saved.loggedSets.groupingBy { it.exerciseId }.eachCount()
+        val done = rows.associate { row ->
+            row.exerciseId to maxOf(logged[row.exerciseId] ?: 0, if (row.ended) row.sets else 0)
+        }.filterValues { it > 0 }
+
+        val last = saved.loggedSets.filter { it.completedAt != null }.maxByOrNull { it.completedAt!! }
+        val lastIndex = last?.let { l -> plan.exercises.indexOfFirst { it.exercise.id == l.exerciseId } } ?: -1
+        val restLeft = last?.completedAt?.let { ((it + REST_SECONDS * 1000L - nowMs()) / 1000L).toInt() } ?: 0
+        if (last != null && lastIndex >= 0 && restLeft > 0) {
+            // Undo stays available: the row id and its starting weight are on disk. A resumed HURT has
+            // no captured hurt-state row, so its Undo leaves HURT in place — the cautious direction.
+            setState(WorkoutState.Resting(
+                plan = plan,
+                exerciseIndex = lastIndex,
+                completedSetIndex = last.setNumber - 1,
+                sessionId = sessionId,
+                secondsRemaining = restLeft.coerceAtMost(REST_SECONDS),
+                lastFeedback = last.feedback,
+                weightAtSetStart = last.targetWeight,
+                currentSetRowId = last.id,
+                done = done,
+            ))
+            startRestTimer()
+        } else {
+            activeSetFor(plan, done, sessionId)?.let(::setState) ?: finishWorkout(sessionId)
+        }
+        return true
     }
 
     /**
@@ -940,7 +1006,7 @@ class WorkoutSessionController(
     private fun finishWorkout(sessionId: Long) {
         val endTime = nowMs()
         scope.launch {
-            database.workoutSessionDao().updateEndTime(sessionId, endTime)
+            repository.closeSession(sessionId, endTime)
             setState(WorkoutState.Done(sessionId))
             // Here rather than on the Done button: system back leaves the Done screen without
             // tapping it, and the next plan would be priced from beliefs that predate today's sets.
@@ -952,6 +1018,20 @@ class WorkoutSessionController(
     private fun setState(newState: WorkoutState) {
         _state.value = newState
         bus.notificationState.value = deriveNotificationState(newState)
+        resumeSnapshotOf(newState)?.let { planWrites.trySend(it) }
+    }
+
+    /**
+     * What a relaunch should come back to. A staged rest hasn't committed its action, so it stores the
+     * undo target: resuming it is exactly what tapping Undo would have done.
+     */
+    private fun resumeSnapshotOf(state: WorkoutState): SessionPlanSnapshot? {
+        val committed: WorkoutState = (state as? WorkoutState.Resting)?.staged?.undoTarget ?: state
+        return when (committed) {
+            is WorkoutState.ActiveSet -> SessionPlanSnapshot(committed.sessionId, committed.plan, committed.done, explicitIds.toSet())
+            is WorkoutState.Resting -> SessionPlanSnapshot(committed.sessionId, committed.plan, committed.done, explicitIds.toSet())
+            else -> null
+        }
     }
 
     private fun deriveNotificationState(state: WorkoutState): WorkoutNotificationState? = when (state) {
