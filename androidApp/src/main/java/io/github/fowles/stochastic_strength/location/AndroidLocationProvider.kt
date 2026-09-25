@@ -3,6 +3,7 @@ package io.github.fowles.stochastic_strength.location
 import android.content.Context
 import android.location.Geocoder
 import com.google.android.gms.location.LocationServices
+import io.github.fowles.stochastic_strength.domain.location.addressName
 import io.github.fowles.stochastic_strength.platform.LocationProvider
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
@@ -28,15 +29,7 @@ class AndroidLocationProvider(private val context: Context) : LocationProvider {
             try {
                 Geocoder(context).getFromLocation(lat, lng, 1) { addresses ->
                     val addr = addresses.firstOrNull()
-                    val name = when {
-                        addr?.thoroughfare != null ->
-                            listOfNotNull(addr.subThoroughfare, addr.thoroughfare, addr.locality)
-                                .joinToString(" ")
-                        addr?.locality != null ->
-                            listOfNotNull(addr.locality, addr.adminArea).joinToString(", ")
-                        else -> null
-                    }
-                    cont.resume(name)
+                    cont.resume(addr?.let { addressName(it.subThoroughfare, it.thoroughfare, it.locality, it.adminArea) })
                 }
             } catch (_: Exception) {
                 cont.resume(null)
