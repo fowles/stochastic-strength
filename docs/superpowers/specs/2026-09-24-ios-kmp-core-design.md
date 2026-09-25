@@ -227,6 +227,43 @@ time; End workout → Discard; End workout → Save.
 **Main risk:** subtle behavior drift in the library swaps (number rounding, calendar time zones, JSON
 escaping). Mitigated by doing them first, singly, each against golden output before any code moves.
 
+### 7. Amendments found while planning (2026-09-24)
+
+These supersede the sections above where they conflict.
+
+1. **Android keeps Room's SupportSQLite path** (no `setDriver`), not `AndroidSQLiteDriver`: zero change
+   for real users' databases, and the controller tests' gated-executor seams keep working. JVM tests and
+   iOS use `BundledSQLiteDriver`. Room always calls `migrate(connection)`; on Android without a driver it
+   receives a `SupportSQLiteConnection`, so connection-only migrations run on the user path unchanged.
+2. **Room-backed instrumented tests move to `:core`'s `androidDeviceTest`**, not to the JVM (their
+   fixtures depend on Android Room executors and they need `:core` internals). The JVM gets the pure
+   tests, the backtest, and the `MigrationTestHelper` migration tests (19→20, 20→21, 21→22) via Room's
+   JVM helper. The legacy hand-built migration tests stay instrumented on framework SQLite — the user path.
+3. **Golden JSON is semantic, not byte-identical.** org.json writes object keys in hash order and
+   `40.0` as `40`; the gate is "parses to the same tree, numbers compared by value" plus "the old
+   golden file still imports to the same `WorkoutBackup`".
+4. **No `Clock` injection.** `System.currentTimeMillis()` becomes a common `nowMs()` helper over
+   `kotlin.time.Clock.System`; injecting time was not needed by anything in this sub-project.
+5. **`Decimal.format` always uses `.`**; `String.format` used the device locale. The app is
+   English-only. Java rounds the *shortest* decimal representation HALF_UP (verified: `1.005` → `1.01`,
+   `0.15` → `0.2`), which is what `Decimal.format` reproduces.
+6. **Platform interfaces in sub-project 1 are only the ones with a consumer in `:core`:** `TokenVault`
+   (Tink; the Keychain on iOS — stores the three Strava token fields), `Logger`, `StravaNotifier` (toasts + notification, split out of `StravaExporter`),
+   `StravaCredentials` (from `BuildConfig`). `LocationProvider`, `WorkoutLiveSurface` and `RestAlarm`
+   are deferred to sub-projects 2/3: their consumers (ViewModels, the service) stay in `:androidApp`
+   here, and `WorkoutSessionBus.notificationState` already is the live-surface feed.
+7. **Persisted plan rows carry `ended`.** `done` is *not* purely derivable from logged sets: End
+   exercise, HURT and a swap-after-logging mark an exercise finished without logging a set. Resume
+   computes `done[id] = max(logged set count, if ended then sets else 0)`. Plan-level `sessionReps` and
+   `sessionRejectedIds` live in a `session_plan` table (one row per open session).
+8. **A resumed rest keeps Undo** for the last logged set (the row id and weight are on disk). A resumed
+   *HURT* rest has no captured hurt-state row, so Undo there deletes the set but leaves HURT in place —
+   the conservative direction, consistent with Discard keeping HURT.
+9. **Plan writes go through one hook in `setState`**: a latest-wins writer persists the committed plan
+   (a staged rest persists its *undo* target). The write is skipped once the session is closed or gone,
+   so a late write can never resurrect plan rows for a finished or discarded session.
+10. **Discard navigates Home through the existing `NavigationEvent.WorkoutCompleted`.**
+
 ### Out of scope for sub-project 1
 
 Any Compose Multiplatform work, library swaps for Vico/reorderable/navigation, any Swift or Xcode
