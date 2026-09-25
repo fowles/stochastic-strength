@@ -21,12 +21,15 @@ import kotlin.coroutines.resume
 /**
  * One CoreLocation fix per call, and CLGeocoder for the name. Without permission the fix is null
  * ("unknown location"), exactly as a denied permission reads on Android. LocationResolver bounds
- * both calls with its timeouts.
+ * both calls with its timeouts. This provider never prompts for permission itself — `NotDetermined`
+ * reads the same as denied, i.e. unavailable; the prompt lives in the UiPlatform permission requester.
  */
 @OptIn(ExperimentalForeignApi::class)
 class IosLocationProvider : LocationProvider {
-    // CLLocationManager holds its delegate weakly; keep both alive while a request is in flight.
-    private var inFlight: Pair<CLLocationManager, OneShotDelegate>? = null
+    // CLLocationManager holds its delegate weakly; keep a strong reference to both manager and
+    // delegate per in-flight request so a concurrent second call can't collect the first's
+    // delegate before its callback fires. All access happens on Dispatchers.Main, so no locking.
+    private val inFlight = mutableSetOf<Pair<CLLocationManager, OneShotDelegate>>()
 
     override suspend fun currentCoords(): Pair<Double, Double>? = withContext(Dispatchers.Main) {
         val manager = CLLocationManager()
@@ -34,16 +37,18 @@ class IosLocationProvider : LocationProvider {
         if (status != kCLAuthorizationStatusAuthorizedWhenInUse && status != kCLAuthorizationStatusAuthorizedAlways) {
             return@withContext null
         }
+        lateinit var entry: Pair<CLLocationManager, OneShotDelegate>
         try {
             suspendCancellableCoroutine { cont ->
                 val delegate = OneShotDelegate { coords -> if (cont.isActive) cont.resume(coords) }
-                inFlight = manager to delegate
+                entry = manager to delegate
+                inFlight += entry
                 manager.delegate = delegate
                 manager.requestLocation()
             }
         } finally {
             manager.delegate = null
-            inFlight = null
+            inFlight.remove(entry)
         }
     }
 
