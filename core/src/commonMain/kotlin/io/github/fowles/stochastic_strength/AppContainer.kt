@@ -11,9 +11,11 @@ import io.github.fowles.stochastic_strength.domain.strava.StravaCredentials
 import io.github.fowles.stochastic_strength.domain.strava.StravaExporter
 import io.github.fowles.stochastic_strength.domain.strava.StravaJsonBuilder
 import io.github.fowles.stochastic_strength.domain.strava.StravaNotifier
+import io.github.fowles.stochastic_strength.domain.location.LocationResolver
 import io.github.fowles.stochastic_strength.domain.strava.StravaTokenStore
 import io.github.fowles.stochastic_strength.domain.strava.TokenVault
 import io.github.fowles.stochastic_strength.platform.Logger
+import io.github.fowles.stochastic_strength.platform.LocationProvider
 import io.github.fowles.stochastic_strength.ui.workout.WorkoutSessionBus
 import kotlin.concurrent.Volatile
 import kotlinx.coroutines.CoroutineScope
@@ -34,11 +36,13 @@ class AppContainer(
     private val stravaCredentials: StravaCredentials,
     private val stravaNotifier: StravaNotifier,
     val logger: Logger,
+    private val locationProvider: LocationProvider,
     private val debugSeeder: suspend (AppDatabase, WorkoutRepository) -> Unit = { _, _ -> },
 ) {
     val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val workoutSessionBus = WorkoutSessionBus()
     val derivedStateStore = DerivedStateStore()
+    val locationResolver: LocationResolver by lazy { LocationResolver(database, locationProvider, logger) }
 
     val workoutRepository: WorkoutRepository by lazy {
         WorkoutRepository(database, derivedState = derivedStateStore)

@@ -8,6 +8,7 @@ import io.github.fowles.stochastic_strength.domain.strava.StoredTokens
 import io.github.fowles.stochastic_strength.domain.strava.StravaCredentials
 import io.github.fowles.stochastic_strength.domain.strava.StravaNotifier
 import io.github.fowles.stochastic_strength.domain.strava.TokenVault
+import io.github.fowles.stochastic_strength.platform.LocationProvider
 import io.github.fowles.stochastic_strength.util.nowMs
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -35,6 +36,10 @@ class AppContainerStartTest {
             override fun exportError(details: String?) = Unit
         },
         logger = { _, _ -> },
+        locationProvider = object : LocationProvider {
+            override suspend fun currentCoords() = null
+            override suspend fun reverseGeocode(lat: Double, lng: Double) = null
+        },
         debugSeeder = { database, _ ->
             // The library must already be seeded when the debug seeder runs: it logs sets against it.
             calls += "debugSeed(exercises=${database.exerciseDao().getNames().isNotEmpty()})"

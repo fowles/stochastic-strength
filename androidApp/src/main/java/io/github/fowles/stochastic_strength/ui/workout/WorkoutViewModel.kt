@@ -2,23 +2,18 @@ package io.github.fowles.stochastic_strength.ui.workout
 
 import android.app.Application
 import android.content.Intent
-import android.location.Geocoder
 import android.os.VibrationEffect
 import android.os.VibratorManager
-import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.fowles.stochastic_strength.StochasticStrengthApp
 import io.github.fowles.stochastic_strength.data.model.Exercise
-import io.github.fowles.stochastic_strength.data.model.KnownLocation
 import io.github.fowles.stochastic_strength.data.model.SetFeedback
 import io.github.fowles.stochastic_strength.data.model.WeightUnit
 import io.github.fowles.stochastic_strength.domain.RepRangePicker
 import io.github.fowles.stochastic_strength.domain.WorkoutGenerator
 import io.github.fowles.stochastic_strength.domain.model.PlannedExercise
 import io.github.fowles.stochastic_strength.domain.model.SavedWorkoutDetail
-import io.github.fowles.stochastic_strength.location.LocationResult
-import io.github.fowles.stochastic_strength.location.LocationService
 import io.github.fowles.stochastic_strength.notification.WorkoutNotificationService
 import io.github.fowles.stochastic_strength.ui.WorkoutSummaryData
 import io.github.fowles.stochastic_strength.ui.loadWorkoutSummary
@@ -32,15 +27,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.coroutines.resume
 import kotlin.random.Random
 
 class WorkoutViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as StochasticStrengthApp
-    private val locationService = LocationService(app)
 
     private val controller = WorkoutSessionController(
         database = app.database,
@@ -90,7 +81,7 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
             app.container.takeResumableSessionId()?.let { id ->
                 if (controller.resumeSession(id, _weightUnit.value)) return@launch
             }
-            val resolved = resolveLocation()
+            val resolved = app.container.locationResolver.resolve()
             val routine = controller.initializeSession(
                 locationId = resolved.locationId,
                 locationName = resolved.locationName,
@@ -102,16 +93,11 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
             // The routine heuristic acted on the user's behalf, so say so — and transiently, since
             // there is nothing here for them to decide.
             if (routine != null) _message.value = "Loaded \"${routine.displayName}\""
-            // Reverse geocoding is a (slow, sometimes-stalling) network call and only supplies the
-            // location's display name — it never affects equipment filtering, which keys off the
-            // locationId resolved above. So never block workout start on it: fill the name in later.
+            // Reverse geocoding only supplies the display name, never the equipment filter, so it
+            // must never hold up the workout: fill the name in later.
             resolved.pendingGeocode?.let { pending ->
                 launch {
-                    val name = reverseGeocode(pending.lat, pending.lng)
-                    if (name != pending.placeholder) {
-                        app.database.knownLocationDao().updateName(pending.locationId, name)
-                        controller.updateLocationName(name)
-                    }
+                    app.container.locationResolver.nameFromGeocode(pending)?.let { controller.updateLocationName(it) }
                 }
             }
         }
@@ -237,67 +223,6 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
     fun onStravaAuthUrlLaunched() = stravaController.onAuthUrlLaunched()
     fun onStravaMessageShown() = stravaController.onMessageShown()
 
-    /** locationId + best-known name, plus a background-geocode request for freshly-seen locations. */
-    private data class ResolvedLocation(
-        val locationId: Long?,
-        val locationName: String?,
-        val pendingGeocode: PendingGeocode? = null,
-    )
-
-    private data class PendingGeocode(
-        val locationId: Long,
-        val lat: Double,
-        val lng: Double,
-        /** Coordinate placeholder written at insert time; a geocode equal to it is a no-op. */
-        val placeholder: String,
-    )
-
-    private suspend fun resolveLocation(): ResolvedLocation =
-        when (val loc = locationService.resolveLocation(app.database)) {
-            is LocationResult.Known ->
-                ResolvedLocation(loc.locationId, app.database.knownLocationDao().getById(loc.locationId)?.name)
-            is LocationResult.Unknown -> {
-                // Insert immediately with a coordinate placeholder so the locationId (and thus
-                // equipment filtering) is available without waiting on the network geocoder.
-                val placeholder = "%.4f, %.4f".format(loc.latitude, loc.longitude)
-                val id = app.database.knownLocationDao().insert(
-                    KnownLocation(name = placeholder, latitude = loc.latitude, longitude = loc.longitude)
-                )
-                ResolvedLocation(id, placeholder, PendingGeocode(id, loc.latitude, loc.longitude, placeholder))
-            }
-            LocationResult.Unavailable -> ResolvedLocation(null, null)
-        }
-
-    private suspend fun reverseGeocode(lat: Double, lng: Double): String {
-        val fallback = "%.4f, %.4f".format(lat, lng)
-        if (!Geocoder.isPresent()) return fallback
-        // The async Geocoder listener never fires on emulators / devices without a geocoder
-        // backend, which would hang workout start forever. Time out and fall back to coordinates.
-        return withTimeoutOrNull(GEOCODE_TIMEOUT_MS) {
-            suspendCancellableCoroutine { cont ->
-                try {
-                    Geocoder(app).getFromLocation(lat, lng, 1) { addresses ->
-                        val addr = addresses.firstOrNull()
-                        val name = when {
-                            addr?.thoroughfare != null ->
-                                listOfNotNull(addr.subThoroughfare, addr.thoroughfare, addr.locality)
-                                    .joinToString(" ")
-                            addr?.locality != null ->
-                                listOfNotNull(addr.locality, addr.adminArea).joinToString(", ")
-                            else -> fallback
-                        }
-                        cont.resume(name)
-                    }
-                } catch (_: Exception) {
-                    cont.resume(fallback)
-                }
-            }
-        } ?: run {
-            Log.w(TAG, "reverseGeocode timed out after ${GEOCODE_TIMEOUT_MS}ms; using coordinates")
-            fallback
-        }
-    }
-
     private fun vibrate() {
         val vibrator = app.getSystemService(VibratorManager::class.java)?.defaultVibrator ?: return
         val effect = VibrationEffect.startComposition()
@@ -310,10 +235,6 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
     }
 
     companion object {
-        private const val TAG = "WorkoutViewModel"
-        // Runs in the background off the workout-start path, so we can wait longer for a slow
-        // geocoder answer; the bound only exists to avoid leaking a permanently-stalled request.
-        private const val GEOCODE_TIMEOUT_MS = 15_000L
         const val DEFAULT_REP_MIN = RepRangePicker.DEFAULT_MIN
         const val DEFAULT_REP_MAX = RepRangePicker.DEFAULT_MAX
     }

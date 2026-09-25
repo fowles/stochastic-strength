@@ -8,6 +8,7 @@ import io.github.fowles.stochastic_strength.domain.backup.BackupManager
 import io.github.fowles.stochastic_strength.domain.derived.DerivedStateStore
 import io.github.fowles.stochastic_strength.domain.strava.StravaCredentials
 import io.github.fowles.stochastic_strength.domain.strava.StravaExporter
+import io.github.fowles.stochastic_strength.location.AndroidLocationProvider
 import io.github.fowles.stochastic_strength.platform.AndroidLogger
 import io.github.fowles.stochastic_strength.platform.AndroidStravaNotifier
 import io.github.fowles.stochastic_strength.platform.TinkTokenVault
@@ -24,6 +25,7 @@ class StochasticStrengthApp : Application() {
             stravaCredentials = StravaCredentials(BuildConfig.STRAVA_CLIENT_ID, BuildConfig.STRAVA_CLIENT_SECRET),
             stravaNotifier = AndroidStravaNotifier(this),
             logger = AndroidLogger,
+            locationProvider = AndroidLocationProvider(this),
             debugSeeder = DebugSeeder::seedIfEmpty,
         )
     }
