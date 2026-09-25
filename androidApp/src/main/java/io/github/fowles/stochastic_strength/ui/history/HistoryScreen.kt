@@ -1,8 +1,5 @@
 package io.github.fowles.stochastic_strength.ui.history
 
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,6 +42,11 @@ import io.github.fowles.stochastic_strength.ui.components.FULL_MONTH_YEAR_FORMAT
 import io.github.fowles.stochastic_strength.ui.components.LoadingBox
 import io.github.fowles.stochastic_strength.ui.components.formatDateTime
 import io.github.fowles.stochastic_strength.ui.icons.AppIcons
+import io.github.vinceglb.filekit.PlatformFile
+import io.github.vinceglb.filekit.dialogs.FileKitDialogSettings
+import io.github.vinceglb.filekit.dialogs.FileKitType
+import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
+import io.github.vinceglb.filekit.dialogs.compose.rememberFileSaverLauncher
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.format
@@ -97,23 +99,24 @@ fun HistoryScreenContent(
     onBack: () -> Unit,
     onInspireMe: () -> Unit,
     onClearMessage: () -> Unit,
-    onExport: (Uri) -> Unit,
-    onImport: (Uri, ImportMode) -> Unit,
+    onExport: (PlatformFile) -> Unit,
+    onImport: (PlatformFile, ImportMode) -> Unit,
     onRequestDelete: (Long) -> Unit,
     onCancelDelete: () -> Unit,
     onConfirmDelete: () -> Unit,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     var menuExpanded by remember { mutableStateOf(false) }
-    var pendingImportUri by remember { mutableStateOf<Uri?>(null) }
+    // A picked PlatformFile isn't saveable (mirrors the old Uri state, also a plain `remember`).
+    var pendingImport by remember { mutableStateOf<PlatformFile?>(null) }
 
-    val exportLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/json")
-    ) { uri -> if (uri != null) onExport(uri) }
+    val exportLauncher = rememberFileSaverLauncher(
+        dialogSettings = FileKitDialogSettings.createDefault(),
+    ) { file -> if (file != null) onExport(file) }
 
-    val importLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri -> if (uri != null) pendingImportUri = uri }
+    val importLauncher = rememberFilePickerLauncher(
+        type = FileKitType.File(extensions = listOf("json")),
+    ) { file -> if (file != null) pendingImport = file }
 
     LaunchedEffect(state.message) {
         state.message?.let {
@@ -143,14 +146,17 @@ fun HistoryScreenContent(
                             text = { Text("Export history") },
                             onClick = {
                                 menuExpanded = false
-                                exportLauncher.launch("stochastic-strength-backup.json")
+                                exportLauncher.launch(
+                                    suggestedName = "stochastic-strength-backup",
+                                    defaultExtension = "json",
+                                )
                             },
                         )
                         DropdownMenuItem(
                             text = { Text("Import history") },
                             onClick = {
                                 menuExpanded = false
-                                importLauncher.launch(arrayOf("application/json"))
+                                importLauncher.launch()
                             },
                         )
                     }
@@ -159,16 +165,16 @@ fun HistoryScreenContent(
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
-        val importUri = pendingImportUri
-        if (importUri != null) {
+        val importFile = pendingImport
+        if (importFile != null) {
             AlertDialog(
-                onDismissRequest = { pendingImportUri = null },
+                onDismissRequest = { pendingImport = null },
                 title = { Text("Import history") },
                 text = { Text("Add these workouts to your current history, or replace everything?") },
                 confirmButton = {
                     TextButton(onClick = {
-                        pendingImportUri = null
-                        onImport(importUri, ImportMode.DESTRUCTIVE)
+                        pendingImport = null
+                        onImport(importFile, ImportMode.DESTRUCTIVE)
                     }) {
                         Text("Replace all", color = MaterialTheme.colorScheme.error)
                     }
@@ -176,10 +182,10 @@ fun HistoryScreenContent(
                 dismissButton = {
                     Row {
                         TextButton(onClick = {
-                            pendingImportUri = null
-                            onImport(importUri, ImportMode.ADDITIVE)
+                            pendingImport = null
+                            onImport(importFile, ImportMode.ADDITIVE)
                         }) { Text("Add") }
-                        TextButton(onClick = { pendingImportUri = null }) { Text("Cancel") }
+                        TextButton(onClick = { pendingImport = null }) { Text("Cancel") }
                     }
                 },
             )

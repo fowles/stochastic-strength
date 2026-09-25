@@ -79,6 +79,7 @@ dependencies {
     implementation(libs.vico.compose.m3)
     implementation(libs.reorderable)
     implementation(libs.tink.android)
+    implementation(libs.filekit.dialogs.compose)
     testImplementation(libs.junit)
     implementation(libs.kotlinx.coroutines.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))

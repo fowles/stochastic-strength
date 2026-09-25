@@ -1,21 +1,24 @@
 package io.github.fowles.stochastic_strength.ui.history
 
 import android.app.Application
-import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.fowles.stochastic_strength.StochasticStrengthApp
 import io.github.fowles.stochastic_strength.data.model.WeightUnit
 import io.github.fowles.stochastic_strength.data.model.WorkoutSession
+import io.github.fowles.stochastic_strength.domain.WorkoutRepository
 import io.github.fowles.stochastic_strength.domain.backup.BackupFormatException
 import io.github.fowles.stochastic_strength.domain.backup.BackupJsonBuilder
 import io.github.fowles.stochastic_strength.domain.backup.BackupJsonParser
+import io.github.fowles.stochastic_strength.domain.backup.BackupManager
 import io.github.fowles.stochastic_strength.domain.history.HighlightSeries
 import io.github.fowles.stochastic_strength.domain.history.HistoryHighlight
 import io.github.fowles.stochastic_strength.domain.history.HistoryRows
 import io.github.fowles.stochastic_strength.util.nowMs
+import io.github.vinceglb.filekit.PlatformFile
+import io.github.vinceglb.filekit.readString
+import io.github.vinceglb.filekit.writeString
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -46,9 +49,18 @@ data class HistoryState(
     val message: String? = null,
 )
 
-class HistoryViewModel(application: Application) : AndroidViewModel(application) {
+class HistoryViewModel(
+    application: Application,
+    private val repository: WorkoutRepository,
+    private val backupManager: BackupManager,
+) : AndroidViewModel(application) {
+    constructor(application: Application) : this(
+        application,
+        (application as StochasticStrengthApp).workoutRepository,
+        application.backupManager,
+    )
+
     private val app = application as StochasticStrengthApp
-    private val repository = app.workoutRepository
 
     private val _state = MutableStateFlow(HistoryState())
     val state: StateFlow<HistoryState> = _state.asStateFlow()
@@ -122,15 +134,33 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
         _state.value = _state.value.copy(message = null)
     }
 
-    fun exportTo(uri: Uri) {
+    /** The byte-level half of export: builds the backup JSON without touching any file. */
+    suspend fun exportJson(): String = BackupJsonBuilder.build(backupManager.export())
+
+    /**
+     * The byte-level half of import: parses and applies [json], returning the summary message.
+     * Throws whatever [BackupJsonParser.parse] or the [BackupManager] import call throws.
+     */
+    suspend fun importJson(json: String, mode: ImportMode): String {
+        val backup = BackupJsonParser.parse(json)
+        return when (mode) {
+            ImportMode.DESTRUCTIVE -> {
+                backupManager.importDestructive(backup)
+                "History replaced."
+            }
+            ImportMode.ADDITIVE -> {
+                val r = backupManager.importAdditive(backup)
+                "Imported ${r.sessionsAdded} sessions (" +
+                    "${r.exercisesCreated} new exercises, ${r.setsSkipped} sets skipped, " +
+                    "${r.savedWorkoutsAdded} saved workouts)."
+            }
+        }
+    }
+
+    fun exportTo(file: PlatformFile) {
         viewModelScope.launch {
             try {
-                val backup = app.backupManager.export()
-                val json = BackupJsonBuilder.build(backup)
-                withContext(Dispatchers.IO) {
-                    app.contentResolver.openOutputStream(uri)?.use { it.write(json.toByteArray()) }
-                        ?: error("Could not open file for writing")
-                }
+                file.writeString(exportJson())
                 _state.value = _state.value.copy(message = "History exported.")
             } catch (e: Exception) {
                 _state.value = _state.value.copy(message = "Export failed: ${e.message}")
@@ -138,26 +168,10 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    fun importFrom(uri: Uri, mode: ImportMode) {
+    fun importFrom(file: PlatformFile, mode: ImportMode) {
         viewModelScope.launch {
             try {
-                val json = withContext(Dispatchers.IO) {
-                    app.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
-                        ?: error("Could not open file for reading")
-                }
-                val backup = BackupJsonParser.parse(json)
-                val summary = when (mode) {
-                    ImportMode.DESTRUCTIVE -> {
-                        app.backupManager.importDestructive(backup)
-                        "History replaced."
-                    }
-                    ImportMode.ADDITIVE -> {
-                        val r = app.backupManager.importAdditive(backup)
-                        "Imported ${r.sessionsAdded} sessions (" +
-                            "${r.exercisesCreated} new exercises, ${r.setsSkipped} sets skipped, " +
-                            "${r.savedWorkoutsAdded} saved workouts)."
-                    }
-                }
+                val summary = importJson(file.readString(), mode)
                 reloadInternal(summary)
             } catch (e: BackupFormatException) {
                 _state.value = _state.value.copy(message = e.message)

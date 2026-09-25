@@ -23,6 +23,7 @@ ktor = "3.6.0"
 sqlite = "2.6.2"
 androidxAnnotation = "1.11.0"
 androidxTestRunner = "1.7.0"
+filekit = "0.16.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -62,6 +63,7 @@ ktor-client-mock = { group = "io.ktor", name = "ktor-client-mock", version.ref =
 androidx-sqlite-bundled = { group = "androidx.sqlite", name = "sqlite-bundled", version.ref = "sqlite" }
 androidx-annotation = { group = "androidx.annotation", name = "annotation", version.ref = "androidxAnnotation" }
 androidx-test-runner = { group = "androidx.test", name = "runner", version.ref = "androidxTestRunner" }
+filekit-dialogs-compose = { module = "io.github.vinceglb:filekit-dialogs-compose", version.ref = "filekit" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
