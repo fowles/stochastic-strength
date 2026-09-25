@@ -1,6 +1,5 @@
 package io.github.fowles.stochastic_strength.ui.workout
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -32,6 +31,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import io.github.fowles.stochastic_strength.data.model.usesBarPlates
 import io.github.fowles.stochastic_strength.domain.model.SavedWorkoutNaming
 import io.github.fowles.stochastic_strength.ui.AppPermission
@@ -60,9 +62,11 @@ fun WorkoutScreen(
     val uriHandler = LocalUriHandler.current
     val uiPlatform = LocalUiPlatform.current
 
-    BackHandler(enabled = state is WorkoutState.ActiveSet || state is WorkoutState.Resting) {
-        uiPlatform.sendToBackground()
-    }
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = state is WorkoutState.ActiveSet || state is WorkoutState.Resting,
+        onBackCompleted = { uiPlatform.sendToBackground() },
+    )
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {

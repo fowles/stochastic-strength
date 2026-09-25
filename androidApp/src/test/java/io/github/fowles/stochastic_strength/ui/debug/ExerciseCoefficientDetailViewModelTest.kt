@@ -1,3 +1,6 @@
+// Temporary: this test reaches `internal` :ui code from :androidApp until Task 14 moves it into :ui.
+@file:Suppress("INVISIBLE_REFERENCE")
+
 package io.github.fowles.stochastic_strength.ui.debug
 
 import io.github.fowles.stochastic_strength.data.model.WeightUnit

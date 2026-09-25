@@ -18,7 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
-import io.github.fowles.stochastic_strength.BuildConfig
+import io.github.fowles.stochastic_strength.ui.LocalUiPlatform
 import io.github.fowles.stochastic_strength.ui.components.BackTopAppBar
 
 private const val GITHUB_URL = "https://github.com/fowles/stochastic-strength"
@@ -27,6 +27,7 @@ private const val GITHUB_URL = "https://github.com/fowles/stochastic-strength"
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
     val uriHandler = LocalUriHandler.current
+    val platform = LocalUiPlatform.current
     Scaffold(
         topBar = { BackTopAppBar(title = "About", onBack = onBack) },
         bottomBar = {
@@ -61,7 +62,7 @@ fun AboutScreen(onBack: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                text = "Version ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})",
+                text = "Version ${platform.versionName} (build ${platform.buildNumber})",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

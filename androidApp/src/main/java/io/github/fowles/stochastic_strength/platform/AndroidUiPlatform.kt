@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import io.github.fowles.stochastic_strength.BuildConfig
 import io.github.fowles.stochastic_strength.ui.AppPermission
 import io.github.fowles.stochastic_strength.ui.Haptics
 import io.github.fowles.stochastic_strength.ui.PermissionRequester
@@ -29,6 +30,8 @@ object AndroidUiPlatform {
             permissions = AndroidPermissionRequester,
             sendToBackground = { activity.moveTaskToBack(true) },
             dynamicColorScheme = { dark -> dynamicColorScheme(dark) },
+            versionName = BuildConfig.VERSION_NAME,
+            buildNumber = BuildConfig.VERSION_CODE.toString(),
         )
     }
 }

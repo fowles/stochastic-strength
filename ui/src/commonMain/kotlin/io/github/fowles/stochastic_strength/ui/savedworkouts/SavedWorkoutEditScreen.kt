@@ -1,6 +1,5 @@
 package io.github.fowles.stochastic_strength.ui.savedworkouts
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,6 +39,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import io.github.fowles.stochastic_strength.data.model.Equipment
 import io.github.fowles.stochastic_strength.data.model.WeightUnit
 import io.github.fowles.stochastic_strength.domain.RowSuggester
@@ -80,7 +82,10 @@ fun SavedWorkoutEditScreen(
 
     // Only Done saves. Back leaves without saving, asking first if that would lose edits.
     val leave = { if (viewModel.hasUnsavedChanges()) showDiscard = true else onBack() }
-    BackHandler(onBack = leave)
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        onBackCompleted = leave,
+    )
 
     if (showDiscard) {
         AlertDialog(

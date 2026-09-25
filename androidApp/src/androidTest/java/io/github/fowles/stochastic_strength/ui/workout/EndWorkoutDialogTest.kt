@@ -1,3 +1,6 @@
+// Temporary: this test reaches `internal` :ui code from :androidApp until Task 14 moves it into :ui.
+@file:Suppress("INVISIBLE_REFERENCE")
+
 package io.github.fowles.stochastic_strength.ui.workout
 
 import androidx.compose.ui.test.junit4.createComposeRule

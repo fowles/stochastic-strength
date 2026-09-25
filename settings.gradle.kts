@@ -23,4 +23,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Stochastic Strength"
-include(":androidApp", ":core")
+include(":androidApp", ":core", ":ui")

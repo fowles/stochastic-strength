@@ -1,7 +1,6 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -64,26 +63,24 @@ dependencies {
     }
 
     implementation(project(":core"))
+    implementation(project(":ui"))
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.ui)
-    implementation(libs.androidx.compose.ui.graphics)
-    implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
-    implementation(libs.androidx.lifecycle.viewmodel.compose)
-    implementation(libs.androidx.lifecycle.runtime.compose)
-    implementation(libs.androidx.navigation.compose)
     implementation(libs.play.services.location)
-    implementation(libs.vico.compose.m3)
-    implementation(libs.reorderable)
     implementation(libs.tink.android)
-    implementation(libs.filekit.dialogs.compose)
-    implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.junit)
     implementation(libs.kotlinx.coroutines.core)
+    // The UI tests still live here until they move to :ui; they reach :ui's implementation
+    // dependencies directly, so those are declared for the test classpaths only.
+    testImplementation(libs.vico.compose.m3)
+    androidTestImplementation(libs.jb.lifecycle.runtime.compose)
+    androidTestImplementation(libs.jb.lifecycle.viewmodel.savedstate)
+    androidTestImplementation(libs.filekit.dialogs.compose)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     // No test imports espresso, but compose ui-test drives input through it, and the version it
@@ -94,17 +91,3 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
 
-
-composeCompiler {
-    // Treats Kotlin's collection interfaces as stable — see compose-stability.conf for the promise
-    // that makes and why this codebase keeps it. Without it, every data class holding a List is
-    // unstable, and the composables taking one re-run on every parent recomposition.
-    stabilityConfigurationFiles.add(layout.projectDirectory.file("compose-stability.conf"))
-
-    // Skippability is a compile-time property, so it is checked by reading these rather than by a
-    // runtime recomposition-counting test. After a build, app/build/compose_reports/
-    // app-composables.txt lists each composable's parameters; a parameter with no `stable` prefix
-    // is what stops its composable skipping.
-    reportsDestination = layout.buildDirectory.dir("compose_reports")
-    metricsDestination = layout.buildDirectory.dir("compose_metrics")
-}

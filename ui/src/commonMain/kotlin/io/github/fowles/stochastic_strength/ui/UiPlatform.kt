@@ -12,6 +12,9 @@ class UiPlatform(
     val sendToBackground: () -> Unit,
     /** The system's wallpaper-derived scheme where the platform has one (Android 12+); null → the fixed palette. */
     val dynamicColorScheme: @Composable (dark: Boolean) -> ColorScheme? = { null },
+    /** The About screen's version line. Only the host's build knows it (Android: BuildConfig). */
+    val versionName: String,
+    val buildNumber: String,
 )
 
 fun interface Haptics {
