@@ -17,15 +17,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-@OptIn(ExperimentalForeignApi::class)
 class IosDatabaseTest {
+    @OptIn(ExperimentalForeignApi::class)
     private val path = NSTemporaryDirectory() + "ios-db-test-${nowMs()}.db"
 
+    @OptIn(ExperimentalForeignApi::class)
     @AfterTest
     fun deleteFiles() {
-        @Suppress("CAST_NEVER_SUCCEEDS")
-        val fileManager = NSFileManager.defaultManager()
-        listOf("", "-wal", "-shm").forEach { fileManager.removeItemAtPath(path + it, null) }
+        listOf("", "-wal", "-shm").forEach { NSFileManager.defaultManager.removeItemAtPath(path + it, null) }
     }
 
     @Test
