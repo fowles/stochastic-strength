@@ -49,12 +49,17 @@ private fun NavController.navigateIfResumed(route: String, builder: NavOptionsBu
 fun AppNavigation(startInWorkout: Boolean = false) {
     val navController = rememberNavController()
     // A workout killed mid-session reopens where it stopped: straight onto the workout screen, once,
-    // with Home underneath so finishing it lands where it always does.
+    // with Home underneath so finishing it lands where it always does. When the process was instead
+    // killed while merely backgrounded (LMK, not a swipe-away), returning from recents recreates this
+    // composable with its saved back stack already restored to home -> workout: navigating again would
+    // stack a duplicate workout entry, so only navigate when the restored graph isn't already there.
     var resumeHandled by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         if (startInWorkout && !resumeHandled) {
             resumeHandled = true
-            navController.navigate("workout")
+            if (navController.currentDestination?.route != "workout") {
+                navController.navigate("workout")
+            }
         }
     }
 
