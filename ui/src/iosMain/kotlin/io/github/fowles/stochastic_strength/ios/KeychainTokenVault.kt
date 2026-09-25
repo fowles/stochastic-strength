@@ -74,12 +74,7 @@ class KeychainTokenVault(private val service: String = DEFAULT_SERVICE) : TokenV
             val data = CFBridgingRelease(result.value) as? NSData ?: return@memScoped null
             NSString.create(data = data, encoding = NSUTF8StringEncoding)?.toString()
         } ?: return LOGGED_OUT
-        val obj = runCatching { Json.parseToJsonElement(json).jsonObject }.getOrNull() ?: return LOGGED_OUT
-        return StoredTokens(
-            accessToken = obj[ACCESS]?.jsonPrimitive?.contentOrNull,
-            refreshToken = obj[REFRESH]?.jsonPrimitive?.contentOrNull,
-            expiresAt = obj[EXPIRES]?.jsonPrimitive?.longOrNull ?: 0L,
-        )
+        return decodeStoredTokens(json)
     }
 
     override fun clear() {
@@ -116,9 +111,25 @@ class KeychainTokenVault(private val service: String = DEFAULT_SERVICE) : TokenV
     companion object {
         const val DEFAULT_SERVICE = "io.github.fowles.stochastic_strength.strava"
         private const val ACCOUNT = "tokens"
-        private const val ACCESS = "accessToken"
-        private const val REFRESH = "refreshToken"
-        private const val EXPIRES = "expiresAt"
-        private val LOGGED_OUT = StoredTokens(null, null, 0L)
     }
 }
+
+private const val ACCESS = "accessToken"
+private const val REFRESH = "refreshToken"
+private const val EXPIRES = "expiresAt"
+private val LOGGED_OUT = StoredTokens(null, null, 0L)
+
+/**
+ * The pure decode step, factored out so it can be unit-tested on its own: the Keychain isn't
+ * reachable from the unsigned K/N test executable (see [KeychainTokenVault]'s kdoc). Any failure
+ * to parse or to read a field as the expected primitive type reads as logged out, same as a
+ * missing item.
+ */
+internal fun decodeStoredTokens(json: String): StoredTokens = runCatching {
+    val obj = Json.parseToJsonElement(json).jsonObject
+    StoredTokens(
+        accessToken = obj[ACCESS]?.jsonPrimitive?.contentOrNull,
+        refreshToken = obj[REFRESH]?.jsonPrimitive?.contentOrNull,
+        expiresAt = obj[EXPIRES]?.jsonPrimitive?.longOrNull ?: 0L,
+    )
+}.getOrDefault(LOGGED_OUT)
