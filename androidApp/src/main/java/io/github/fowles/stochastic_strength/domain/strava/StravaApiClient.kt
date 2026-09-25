@@ -1,20 +1,31 @@
 package io.github.fowles.stochastic_strength.domain.strava
 
-import android.net.Uri
-import android.util.Log
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import okhttp3.FormBody
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.MultipartBody
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
-import org.json.JSONObject
-import java.io.IOException
-import java.util.concurrent.TimeUnit
+import io.github.fowles.stochastic_strength.platform.Logger
+import io.ktor.client.HttpClient
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.request.forms.formData
+import io.ktor.client.request.forms.submitForm
+import io.ktor.client.request.forms.submitFormWithBinaryData
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.Headers
+import io.ktor.http.HttpHeaders
+import io.ktor.http.Parameters
+import io.ktor.http.URLBuilder
+import io.ktor.http.content.PartData
+import io.ktor.http.isSuccess
+import io.ktor.http.parameters
+import kotlinx.io.IOException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
+import kotlinx.serialization.json.longOrNull
 
-class StravaAuthException(message: String) : java.io.IOException(message)
+class StravaAuthException(message: String) : IOException(message)
 
 data class TokenResponse(
     val accessToken: String,
@@ -22,79 +33,25 @@ data class TokenResponse(
     val expiresAt: Long,
 )
 
-object StravaApiClient {
-    private const val REDIRECT_URI = "https://io.github.fowles.stochastic_strength/strava/callback"
-    private const val AUTH_BASE = "https://www.strava.com/oauth/authorize"
-    private const val TOKEN_URL = "https://www.strava.com/oauth/token"
-    private const val UPLOAD_URL = "https://www.strava.com/api/v3/uploads"
-
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(30, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
-        .writeTimeout(30, TimeUnit.SECONDS)
-        .build()
-
-    fun buildAuthUrl(clientId: String): String =
-        Uri.Builder()
-            .scheme("https")
-            .authority("www.strava.com")
-            .appendPath("oauth")
-            .appendPath("authorize")
-            .appendQueryParameter("client_id", clientId)
-            .appendQueryParameter("redirect_uri", REDIRECT_URI)
-            .appendQueryParameter("response_type", "code")
-            .appendQueryParameter("scope", "activity:write")
-            .appendQueryParameter("approval_prompt", "auto")
-            .build()
-            .toString()
-
+class StravaApiClient(
+    private val http: HttpClient,
+    private val logger: Logger,
+) {
     suspend fun exchangeCode(clientId: String, clientSecret: String, code: String): TokenResponse =
-        withContext(Dispatchers.IO) {
-            postForToken(FormBody.Builder()
-                .add("client_id", clientId)
-                .add("client_secret", clientSecret)
-                .add("code", code)
-                .add("grant_type", "authorization_code")
-                .build())
-        }
+        postForToken(parameters {
+            append("client_id", clientId)
+            append("client_secret", clientSecret)
+            append("code", code)
+            append("grant_type", "authorization_code")
+        })
 
     suspend fun refreshToken(clientId: String, clientSecret: String, refreshToken: String): TokenResponse =
-        withContext(Dispatchers.IO) {
-            postForToken(FormBody.Builder()
-                .add("client_id", clientId)
-                .add("client_secret", clientSecret)
-                .add("refresh_token", refreshToken)
-                .add("grant_type", "refresh_token")
-                .build())
-        }
-
-    /**
-     * A stable per-session key handed to Strava as the upload's `external_id`. Distinct
-     * sessions get distinct ids so Strava does not collapse two different workouts onto one
-     * activity (its manual/JSON-upload dedup is not keyed on start time); re-uploading the
-     * SAME session reuses the key, which is exactly the case where a duplicate is correct.
-     */
-    fun uploadExternalId(sessionId: Long): String = "stochastic-strength-session-$sessionId"
-
-    internal fun buildUploadBody(
-        jsonBody: String,
-        name: String,
-        description: String,
-        externalId: String,
-    ): MultipartBody =
-        MultipartBody.Builder()
-            .setType(MultipartBody.FORM)
-            .addFormDataPart("data_type", "json")
-            .addFormDataPart("sport_type", "WeightTraining")
-            .addFormDataPart("name", name)
-            .addFormDataPart("description", description)
-            .addFormDataPart("external_id", externalId)
-            .addFormDataPart(
-                "file",
-                "strava_export.json",
-                jsonBody.toByteArray().toRequestBody("application/octet-stream".toMediaType()),
-            )
-            .build()
+        postForToken(parameters {
+            append("client_id", clientId)
+            append("client_secret", clientSecret)
+            append("refresh_token", refreshToken)
+            append("grant_type", "refresh_token")
+        })
 
     suspend fun uploadJson(
         accessToken: String,
@@ -102,74 +59,108 @@ object StravaApiClient {
         name: String,
         description: String,
         externalId: String,
-    ): String =
-        withContext(Dispatchers.IO) {
-            val requestBody = buildUploadBody(jsonBody, name, description, externalId)
-
-            Log.i("StravaApiClient", "JSON upload (external_id=$externalId) body: ${jsonBody.take(1000)}")
-
-            val request = Request.Builder()
-                .url(UPLOAD_URL)
-                .header("Authorization", "Bearer $accessToken")
-                .post(requestBody)
-                .build()
-
-            val response = client.newCall(request).execute()
-            val bodyStr = response.body.string()
-            Log.i("StravaApiClient", "Upload response ${response.code}: $bodyStr")
-            if (response.code == 401) throw StravaAuthException("Upload unauthorized: $bodyStr")
-            if (!response.isSuccessful) throw IOException("Upload failed ${response.code}: $bodyStr")
-
-            val json = JSONObject(bodyStr)
-            json.optString("id_str").ifEmpty { json.getLong("id").toString() }
+    ): String {
+        logger.info(TAG, "JSON upload (external_id=$externalId) body: ${jsonBody.take(1000)}")
+        val response = http.submitFormWithBinaryData(UPLOAD_URL, buildUploadParts(jsonBody, name, description, externalId)) {
+            header(HttpHeaders.Authorization, "Bearer $accessToken")
         }
+        val bodyStr = response.bodyAsText()
+        val code = response.status.value
+        logger.info(TAG, "Upload response $code: $bodyStr")
+        if (code == 401) throw StravaAuthException("Upload unauthorized: $bodyStr")
+        if (!response.status.isSuccess()) throw IOException("Upload failed $code: $bodyStr")
 
-    suspend fun pollUpload(accessToken: String, uploadId: String): Long? =
-        withContext(Dispatchers.IO) {
-            val request = Request.Builder()
-                .url("$UPLOAD_URL/$uploadId")
-                .header("Authorization", "Bearer $accessToken")
-                .get()
-                .build()
+        val json = Json.parseToJsonElement(bodyStr).jsonObject
+        return json["id_str"]?.jsonPrimitive?.contentOrNull?.ifEmpty { null }
+            ?: json.getValue("id").jsonPrimitive.long.toString()
+    }
 
-            val response = client.newCall(request).execute()
-            val bodyStr = response.body.string()
-            Log.i("StravaApiClient", "Poll response ${response.code}: $bodyStr")
-            if (response.code == 401) throw StravaAuthException("Poll unauthorized: $bodyStr")
-            if (!response.isSuccessful) throw IOException("Poll failed ${response.code}: $bodyStr")
-
-            val json = JSONObject(bodyStr)
-            val error = if (json.isNull("error")) null else json.optString("error", "")
-            if (!error.isNullOrEmpty()) {
-                val isDuplicate = error.contains("duplicate", ignoreCase = true)
-                if (isDuplicate && !json.isNull("activity_id")) {
-                    return@withContext json.getLong("activity_id")
-                }
-                throw IOException(if (isDuplicate) "Already uploaded to Strava" else "Strava upload error: $error")
-            }
-
-            if (json.isNull("activity_id")) null else json.getLong("activity_id")
+    suspend fun pollUpload(accessToken: String, uploadId: String): Long? {
+        val response = http.get("$UPLOAD_URL/$uploadId") {
+            header(HttpHeaders.Authorization, "Bearer $accessToken")
         }
+        val bodyStr = response.bodyAsText()
+        val code = response.status.value
+        logger.info(TAG, "Poll response $code: $bodyStr")
+        if (code == 401) throw StravaAuthException("Poll unauthorized: $bodyStr")
+        if (!response.status.isSuccess()) throw IOException("Poll failed $code: $bodyStr")
 
-    private fun postForToken(body: FormBody): TokenResponse {
-        val request = Request.Builder()
-            .url(TOKEN_URL)
-            .post(body)
-            .build()
+        val json = Json.parseToJsonElement(bodyStr).jsonObject
+        val error = json["error"]?.jsonPrimitive?.contentOrNull
+        if (!error.isNullOrEmpty()) {
+            val isDuplicate = error.contains("duplicate", ignoreCase = true)
+            val activityId = json.longOrNull("activity_id")
+            if (isDuplicate && activityId != null) return activityId
+            throw IOException(if (isDuplicate) "Already uploaded to Strava" else "Strava upload error: $error")
+        }
+        return json.longOrNull("activity_id")
+    }
 
-        val response = client.newCall(request).execute()
-        val bodyStr = response.body.string()
-        if (!response.isSuccessful) {
-            val msg = "Token exchange failed ${response.code}: $bodyStr"
-            if (response.code == 400 || response.code == 401) throw StravaAuthException(msg)
+    private suspend fun postForToken(form: Parameters): TokenResponse {
+        val response = http.submitForm(TOKEN_URL, form)
+        val bodyStr = response.bodyAsText()
+        val code = response.status.value
+        if (!response.status.isSuccess()) {
+            val msg = "Token exchange failed $code: $bodyStr"
+            if (code == 400 || code == 401) throw StravaAuthException(msg)
             throw IOException(msg)
         }
-
-        val json = JSONObject(bodyStr)
+        val json = Json.parseToJsonElement(bodyStr).jsonObject
         return TokenResponse(
-            accessToken = json.getString("access_token"),
-            refreshToken = json.getString("refresh_token"),
-            expiresAt = json.getLong("expires_at"),
+            accessToken = json.getValue("access_token").jsonPrimitive.content,
+            refreshToken = json.getValue("refresh_token").jsonPrimitive.content,
+            expiresAt = json.getValue("expires_at").jsonPrimitive.long,
         )
+    }
+
+    private fun JsonObject.longOrNull(key: String): Long? = this[key]?.jsonPrimitive?.longOrNull
+
+    companion object {
+        private const val TAG = "StravaApiClient"
+        private const val REDIRECT_URI = "https://io.github.fowles.stochastic_strength/strava/callback"
+        private const val AUTH_BASE = "https://www.strava.com/oauth/authorize"
+        private const val TOKEN_URL = "https://www.strava.com/oauth/token"
+        private const val UPLOAD_URL = "https://www.strava.com/api/v3/uploads"
+
+        /** OkHttp's old 30 s connect/read/write limits; no overall cap, as before. */
+        fun defaultHttpClient(): HttpClient = HttpClient {
+            install(HttpTimeout) {
+                connectTimeoutMillis = 30_000
+                socketTimeoutMillis = 30_000
+            }
+        }
+
+        fun buildAuthUrl(clientId: String): String = URLBuilder(AUTH_BASE).apply {
+            parameters.append("client_id", clientId)
+            parameters.append("redirect_uri", REDIRECT_URI)
+            parameters.append("response_type", "code")
+            parameters.append("scope", "activity:write")
+            parameters.append("approval_prompt", "auto")
+        }.buildString()
+
+        /**
+         * A stable per-session key handed to Strava as the upload's `external_id`. Distinct
+         * sessions get distinct ids so Strava does not collapse two different workouts onto one
+         * activity (its manual/JSON-upload dedup is not keyed on start time); re-uploading the
+         * SAME session reuses the key, which is exactly the case where a duplicate is correct.
+         */
+        fun uploadExternalId(sessionId: Long): String = "stochastic-strength-session-$sessionId"
+
+        internal fun buildUploadParts(
+            jsonBody: String,
+            name: String,
+            description: String,
+            externalId: String,
+        ): List<PartData> = formData {
+            append("data_type", "json")
+            append("sport_type", "WeightTraining")
+            append("name", name)
+            append("description", description)
+            append("external_id", externalId)
+            append("file", jsonBody.encodeToByteArray(), Headers.build {
+                append(HttpHeaders.ContentType, "application/octet-stream")
+                append(HttpHeaders.ContentDisposition, "filename=\"strava_export.json\"")
+            })
+        }
     }
 }

@@ -91,13 +91,15 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     implementation(libs.vico.compose.m3)
     implementation(libs.reorderable)
-    implementation(libs.okhttp)
+    implementation(libs.ktor.client.core)
+    implementation(libs.ktor.client.okhttp)
     implementation(libs.tink.android)
     implementation(libs.kotlinx.datetime)
     ksp(libs.androidx.room.compiler)
     testImplementation(libs.junit)
     testImplementation(libs.json)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.ktor.client.mock)
     implementation(libs.kotlinx.coroutines.core)
     // Not used directly. Room 2.8.4's MigrationTestHelper needs kotlinx-serialization >= 1.8.1, but
     // lifecycle 2.11 pulls 1.7.3 into the app runtime and Gradle's consistent resolution then pins

@@ -7,9 +7,11 @@ import io.github.fowles.stochastic_strength.domain.DerivedStateBackfill
 import io.github.fowles.stochastic_strength.domain.derived.DerivedStateStore
 import io.github.fowles.stochastic_strength.domain.WorkoutRepository
 import io.github.fowles.stochastic_strength.domain.backup.BackupManager
+import io.github.fowles.stochastic_strength.domain.strava.StravaApiClient
 import io.github.fowles.stochastic_strength.domain.strava.StravaExporter
 import io.github.fowles.stochastic_strength.domain.strava.StravaJsonBuilder
 import io.github.fowles.stochastic_strength.domain.strava.StravaTokenStore
+import io.github.fowles.stochastic_strength.platform.AndroidLogger
 import io.github.fowles.stochastic_strength.ui.workout.WorkoutSessionBus
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -28,6 +30,7 @@ class StochasticStrengthApp : Application() {
             jsonBuilder = StravaJsonBuilder(),
             workoutRepository = workoutRepository,
             context = this,
+            apiClient = StravaApiClient(StravaApiClient.defaultHttpClient(), AndroidLogger),
         )
     }
     val derivedStateStore = DerivedStateStore()

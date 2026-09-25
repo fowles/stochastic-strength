@@ -1,6 +1,6 @@
 package io.github.fowles.stochastic_strength.domain.strava
 
-import okio.Buffer
+import io.ktor.http.content.PartData
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -21,23 +21,19 @@ class StravaUploadBodyTest {
 
     @Test
     fun uploadBodyIncludesExternalIdPart() {
-        val body = StravaApiClient.buildUploadBody(
+        val parts = StravaApiClient.buildUploadParts(
             jsonBody = """{"version":"1.0"}""",
             name = "Test Workout",
             description = "desc",
             externalId = "stochastic-strength-session-11",
         )
-        val buffer = Buffer()
-        body.writeTo(buffer)
-        val serialized = buffer.readUtf8()
-
-        assertTrue(
-            "multipart body should carry the external_id form field",
-            serialized.contains("name=\"external_id\""),
-        )
-        assertTrue(
-            "multipart body should carry the session external id value",
-            serialized.contains("stochastic-strength-session-11"),
+        val external = parts.filterIsInstance<PartData.FormItem>().single { it.name == "external_id" }
+        assertEquals("stochastic-strength-session-11", external.value)
+        val file = parts.single { it.name == "file" }
+        assertTrue("the JSON travels as a file part", file is PartData.BinaryItem)
+        assertEquals(
+            listOf("data_type", "sport_type", "name", "description", "external_id", "file"),
+            parts.map { it.name },
         )
     }
 }

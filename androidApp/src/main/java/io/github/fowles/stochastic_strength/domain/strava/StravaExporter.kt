@@ -23,8 +23,7 @@ import io.github.fowles.stochastic_strength.domain.WeightFormatter.formatQuantit
 import io.github.fowles.stochastic_strength.domain.WorkoutRepository
 import io.github.fowles.stochastic_strength.util.nowMs
 import kotlinx.coroutines.delay
-import java.io.File
-import java.io.IOException
+import kotlinx.io.IOException
 import kotlin.random.Random
 
 class StravaExporter(
@@ -33,6 +32,7 @@ class StravaExporter(
     private val jsonBuilder: StravaJsonBuilder,
     private val workoutRepository: WorkoutRepository,
     private val context: Context,
+    private val apiClient: StravaApiClient,
 ) {
     private val notificationManager =
         context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -93,7 +93,7 @@ class StravaExporter(
     fun clearTokens() = tokenStore.clearTokens()
 
     suspend fun handleAuthCallback(code: String) {
-        val tokens = StravaApiClient.exchangeCode(
+        val tokens = apiClient.exchangeCode(
             BuildConfig.STRAVA_CLIENT_ID,
             BuildConfig.STRAVA_CLIENT_SECRET,
             code,
@@ -132,12 +132,12 @@ class StravaExporter(
         )
         val description = buildDescription(highlight, sets, exerciseById, durationMs, weightUnit)
         val jsonBody = jsonBuilder.build(session, sets, nameById)
-        val uploadId = StravaApiClient.uploadJson(
+        val uploadId = apiClient.uploadJson(
             accessToken, jsonBody, name, description,
             externalId = StravaApiClient.uploadExternalId(sessionId),
         )
         repeat(20) {
-            val activityId = StravaApiClient.pollUpload(accessToken, uploadId)
+            val activityId = apiClient.pollUpload(accessToken, uploadId)
             if (activityId != null) return activityId
             delay(1500)
         }
@@ -149,7 +149,7 @@ class StravaExporter(
         val refreshToken = tokenStore.getRefreshToken()
             ?: throw IOException("Not authenticated with Strava")
         try {
-            val tokens = StravaApiClient.refreshToken(
+            val tokens = apiClient.refreshToken(
                 BuildConfig.STRAVA_CLIENT_ID,
                 BuildConfig.STRAVA_CLIENT_SECRET,
                 refreshToken,
