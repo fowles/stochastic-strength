@@ -50,8 +50,8 @@ kotlin {
         commonTest.dependencies {
             implementation(kotlin("test"))
         }
-        // Compose UI tests written once against the common runComposeUiTest API. Today they run on
-        // the emulator through androidDeviceTest; sub-project 3 points iosSimulatorArm64Test here too.
+        // Compose UI tests written once against the common runComposeUiTest API. They run on the
+        // emulator through androidDeviceTest and on the iOS Simulator through iosSimulatorArm64Test.
         val uiTest = create("uiTest") {
             dependencies {
                 implementation(kotlin("test"))
@@ -72,6 +72,9 @@ kotlin {
                 implementation(libs.androidx.compose.ui.test.manifest)
             }
         }
+        // Same shape as androidDeviceTest: iosSimulatorArm64Test already reaches commonTest through
+        // iosTest, so uiTest itself never dependsOn(commonTest) (KGP rejects that edge).
+        getByName("iosSimulatorArm64Test").dependsOn(uiTest)
     }
 }
 
