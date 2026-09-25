@@ -322,6 +322,22 @@ class WorkoutSessionControllerTest {
         error("No logged-set rest; was ${c.state.value}")
     }
 
+    /**
+     * Taps [feedback] until the controller takes it. launchOnce drops a tap while the previous tap's
+     * coroutine is still short of its `finally` — which it can be even after that tap's Resting is
+     * visible and skipped — and a dropped tap leaves the ActiveSet untouched, so tap again. A tap
+     * already in flight makes the retry a no-op (the same guard), so a set is never logged twice.
+     */
+    private suspend fun tapFeedback(c: WorkoutSessionController, feedback: SetFeedback) {
+        val s = c.state.value
+        c.recordFeedback(feedback)
+        val deadline = System.currentTimeMillis() + 2000
+        while (c.state.value == s && System.currentTimeMillis() < deadline) {
+            delay(20)
+            if (c.state.value == s) c.recordFeedback(feedback)
+        }
+    }
+
     /** Walks any warmups, logs one working set, and leaves the controller resting. Returns the exercise id. */
     private suspend fun performSet(c: WorkoutSessionController, feedback: SetFeedback = SetFeedback.RIR_2_4): Long {
         var s = awaitActive(c)
@@ -333,7 +349,7 @@ class WorkoutSessionControllerTest {
             }
         }
         val id = s.plannedExercise.exercise.id
-        c.recordFeedback(feedback)
+        tapFeedback(c, feedback)
         awaitLoggedRest(c)
         return id
     }
@@ -1416,7 +1432,7 @@ class WorkoutSessionControllerTest {
     @Test
     fun finalSetTransitionsThroughResting() = runBlocking<Unit> {
         repeat(3) { setIndex ->
-            controller.recordFeedback(SetFeedback.RIR_2_4)
+            tapFeedback(controller, SetFeedback.RIR_2_4)
             awaitState<WorkoutState.Resting>()
             delay(100)
             assertEquals(setIndex, db.workoutSetDao().getAll().last().setNumber - 1)
@@ -1474,11 +1490,11 @@ class WorkoutSessionControllerTest {
 
     @Test
     fun tooHardOnFinalSetOfExercise_doesNotChangeWeight() = runBlocking {
-        controller.recordFeedback(SetFeedback.RIR_2_4); awaitState<WorkoutState.Resting>(); controller.skipRest(); awaitState<WorkoutState.ActiveSet>()
-        controller.recordFeedback(SetFeedback.RIR_2_4); awaitState<WorkoutState.Resting>(); controller.skipRest(); awaitState<WorkoutState.ActiveSet>()
+        tapFeedback(controller, SetFeedback.RIR_2_4); awaitState<WorkoutState.Resting>(); controller.skipRest(); awaitState<WorkoutState.ActiveSet>()
+        tapFeedback(controller, SetFeedback.RIR_2_4); awaitState<WorkoutState.Resting>(); controller.skipRest(); awaitState<WorkoutState.ActiveSet>()
         val before = (controller.state.value as WorkoutState.ActiveSet).plannedExercise.sessionWeight
 
-        controller.recordFeedback(SetFeedback.TOO_HARD)
+        tapFeedback(controller, SetFeedback.TOO_HARD)
         val resting = awaitState<WorkoutState.Resting>()
         controller.reduceExerciseWeight(2)
         delay(50)
@@ -1700,7 +1716,7 @@ class WorkoutSessionControllerTest {
         val seeded = repository.derivedState.snapshot().exerciseBeliefs()
         toWorkingSet()
         while (controller.state.value !is WorkoutState.Done) {
-            controller.recordFeedback(SetFeedback.RIR_2_4)
+            tapFeedback(controller, SetFeedback.RIR_2_4)
             awaitLoggedRest(controller)
             controller.skipRest()
             while (controller.state.value is WorkoutState.Resting) delay(20)
@@ -2077,6 +2093,23 @@ class WorkoutSessionControllerTest {
         val s = c.state.value as WorkoutState.ActiveSet
         assertEquals(ids[0], s.plannedExercise.exercise.id)
         assertEquals(1, s.setIndex)                              // round 2
+    }
+
+    @Test
+    fun resume_withNothingLeft_closesAtTheLastSet_notAtTheRelaunch() = runBlocking {
+        val f = previewFixture(count = 1)
+        f.controller.setExerciseSets(preview(f.controller).plan.exercises[0].exercise.id, 1)
+        f.controller.startFirstExercise()
+        val sessionId = awaitActive(f.controller).sessionId
+        performSet(f.controller)                                 // the only set — now in the final rest
+        awaitSavedPlan(f.repo, sessionId)
+        // The process died in the final rest and the user came back ten minutes later.
+        f.db.openHelper.writableDatabase.execSQL("UPDATE workout_sets SET completedAt = completedAt - 600000")
+        val lastSetAt = f.db.workoutSetDao().getSetsForSession(sessionId).single().completedAt!!
+        val c = relaunch(f, sessionId)
+        awaitState<WorkoutState.Done>(c)
+        assertEquals(lastSetAt, f.db.workoutSessionDao().getById(sessionId)!!.endTime)
+        assertEquals(emptyList<Long>(), f.db.sessionPlanDao().sessionIdsWithPlan())
     }
 
     @Test

@@ -211,7 +211,10 @@ class WorkoutSessionController(
             ))
             startRestTimer()
         } else {
-            activeSetFor(plan, done, sessionId)?.let(::setState) ?: finishWorkout(sessionId)
+            // Nothing left means the process died in the final rest, possibly hours ago: the workout
+            // ended at its last set (as startup's close rule has it), not at this relaunch.
+            activeSetFor(plan, done, sessionId)?.let(::setState)
+                ?: finishWorkout(sessionId, endTime = last?.completedAt ?: saved.session.startTime)
         }
         return true
     }
@@ -1003,8 +1006,7 @@ class WorkoutSessionController(
             ?: finishWorkout(current.sessionId)
     }
 
-    private fun finishWorkout(sessionId: Long) {
-        val endTime = nowMs()
+    private fun finishWorkout(sessionId: Long, endTime: Long = nowMs()) {
         scope.launch {
             repository.closeSession(sessionId, endTime)
             setState(WorkoutState.Done(sessionId))
