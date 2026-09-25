@@ -60,8 +60,7 @@ compile and run the same test sources. Room-backed ViewModel tests and the backu
 live in `ui/src/androidDeviceTest`. `ui/src/iosTest` holds `StoredTokensDecodingTest` (the
 Keychain itself is unreachable from an unsigned Kotlin/Native test executable — `SecItemAdd` fails
 `errSecNotAvailable` — so `KeychainTokenVault`'s JSON decode is pulled out into a pure function and
-tested that way; see CLAUDE.md's iOS paragraph below). `androidApp/src/androidTest` holds only the
-Tink-backed `StravaTokenStoreTest`.
+tested that way). `androidApp/src/androidTest` holds only the Tink-backed `StravaTokenStoreTest`.
 
 ## Version control
 
@@ -259,6 +258,10 @@ Loading → PlanPreview → ActiveSet ⇄ Resting → Done
   `WorkoutRepository.rowSuggester()`. Every edit snapshots name/entries/dirty **and the persisted
   id** to a `SavedStateHandle`; after process death the editor restores from that snapshot instead
   of the stored row, and saves back onto the id it already wrote (or it would insert a duplicate).
+  **Android only**: Compose Multiplatform persists neither the `SavedStateHandle` nor the back
+  stack across process death on iOS, so a killed-and-relaunched iOS session reopens at Home with
+  the edit lost (the workout session itself still resumes — that's DB-backed); see
+  `CLAUDE_TODO.md`.
 - `workout_sets.circuitId` records a finished session's structure (summary, Strava description,
   save-as-workout); `setNumber` stays per-exercise and dense.
 - **Starting a workout follows a routine when one is evident**, otherwise it is random.

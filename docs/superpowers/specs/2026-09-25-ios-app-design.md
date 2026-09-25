@@ -197,7 +197,8 @@ additive import from it. Filename and MIME unchanged. Any iOS-specific FileKit f
 `iosTest` (code present, `error=access_denied`, foreign URL ignored).
 
 **3c Simulator pass:** real Strava connect → export round trip; re-export from Summary; backup
-export, destructive import, additive import; About shows the `gradle.properties` version.
+export, destructive import, additive import; About shows the `gradle.properties` version; Strava
+tokens survive a relaunch (Keychain).
 
 ## 5. Gates and documentation
 
@@ -283,3 +284,25 @@ moving the workout controller into the container.
    the relaunch opens at Home. Compose Multiplatform on iOS does not persist `SavedStateHandle`
    (or the back stack) across process death, so the Android process-death restore has no iOS
    counterpart yet; tracked in `CLAUDE_TODO.md`, not fixed in 3a.
+8. **`IosApp.start`'s `runBlocking { c.start() }` may never switch to `Dispatchers.Main` inside the
+   blocking section** — the calling thread *is* the main thread at app launch, so a hop back onto
+   it from inside `runBlocking` deadlocks (and trips the launch watchdog on device). 3b's reconcile
+   reads the resumable session id synchronously right after `c.start()` returns, and does its own
+   main-thread platform work outside the blocking section (launched separately on
+   `applicationScope` with `Dispatchers.Main`). This rule is now a kdoc on `IosApp.start`.
+9. **§1's `SwiftBridge` sketch (`val logger: Logger; val liveActivities: LiveActivityPresenter`) is
+   superseded by 3a's actual shape**: `SwiftBridge { fun logInfo(tag, message); fun
+   logWarn(tag, message) }` — plain string methods, not a `Logger`-typed property — implemented by
+   `BridgeLogger` on the Kotlin side. §1's kdoc rule loosens accordingly: no sealed types, flows or
+   coroutines cross into Swift; plain data holders and strings are fine. 3b adds `liveActivities:
+   LiveActivityPresenter`, whose `update` takes a flat Kotlin data class (`LiveActivityContent`),
+   consistent with that loosened rule.
+10. **Keychain smoke test (real Simulator app, not a unit test)**, run once from a temporary
+    addition to `IosApp.start` (added, exercised, then reverted — not committed): `save("a", "r",
+    1)` → `load()` → `clear()` → `load()` against a scratch `KeychainTokenVault(service =
+    "io.github.fowles.stochastic_strength.smoke")`, each step's result logged via `BridgeLogger`.
+    Result: WORKS — see the smoke log in
+    `.superpowers/sdd/2026-09-25-ios-app-3a/final-fix-report.md`. Confirms `SecItemAdd` /
+    `SecItemCopyMatching` / `SecItemDelete` succeed in the signed-to-run-locally Simulator app
+    (unlike the unsigned K/N test executable, amendment 6 Task 4), so the real Keychain path is
+    exercised at least once outside of 3c's OAuth flow.
