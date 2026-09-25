@@ -32,7 +32,7 @@ class SummaryViewModel(
         emit(loadWorkoutSummary(app.database, sessionId))
     }.stateIn(viewModelScope, SharingStarted.Lazily, null)
 
-    private val stravaController = StravaExportController(app.stravaExporter, app.database, app.applicationScope)
+    private val stravaController = StravaExportController(app.stravaExporter, app.database, app.applicationScope, app.container.logger)
     val stravaState: StateFlow<StravaExportState> = stravaController.state
 
     init {

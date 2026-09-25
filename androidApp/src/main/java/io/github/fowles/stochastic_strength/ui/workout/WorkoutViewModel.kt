@@ -17,6 +17,7 @@ import io.github.fowles.stochastic_strength.ui.WorkoutSummaryData
 import io.github.fowles.stochastic_strength.ui.loadWorkoutSummary
 import io.github.fowles.stochastic_strength.ui.strava.StravaExportController
 import io.github.fowles.stochastic_strength.ui.strava.StravaExportState
+import io.github.fowles.stochastic_strength.util.nowMs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -61,7 +62,7 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
 
-    private val stravaController = StravaExportController(app.stravaExporter, app.database, app.applicationScope)
+    private val stravaController = StravaExportController(app.stravaExporter, app.database, app.applicationScope, app.container.logger)
     val stravaState: StateFlow<StravaExportState> = stravaController.state
 
     private var preferredExerciseCount: Int = WorkoutGenerator.DEFAULT_EXERCISE_COUNT
@@ -118,7 +119,7 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
                             app.workoutRepository.buildSessionHighlight(
                                 sessionId = s.sessionId,
                                 weightUnit = _weightUnit.value,
-                                nowMs = System.currentTimeMillis(),
+                                nowMs = nowMs(),
                                 random = Random(s.sessionId),
                             )
                         }

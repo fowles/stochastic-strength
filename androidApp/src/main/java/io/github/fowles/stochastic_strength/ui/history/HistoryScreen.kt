@@ -334,4 +334,4 @@ private fun SessionRow(item: SessionListItem, onClick: () -> Unit, onDelete: () 
 }
 
 private fun formatDuration(seconds: Long): String =
-    "%d:%02d".format(seconds / 60, seconds % 60)
+    "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"

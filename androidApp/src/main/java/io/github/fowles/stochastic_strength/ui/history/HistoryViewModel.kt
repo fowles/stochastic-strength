@@ -13,7 +13,9 @@ import io.github.fowles.stochastic_strength.domain.backup.BackupJsonParser
 import io.github.fowles.stochastic_strength.domain.history.HighlightSeries
 import io.github.fowles.stochastic_strength.domain.history.HistoryHighlight
 import io.github.fowles.stochastic_strength.domain.history.HistoryRows
+import io.github.fowles.stochastic_strength.util.nowMs
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -59,7 +61,7 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
 
     private suspend fun reloadInternal(message: String? = null) {
         val zone = TimeZone.currentSystemDefault()
-        val nowMs = System.currentTimeMillis()
+        val nowMs = nowMs()
         val profile = app.database.userProfileDao().getProfile()
         val weightUnit = profile?.weightUnit ?: WeightUnit.KG
         val locations = repository.getLocations().associateBy { it.id }
@@ -107,8 +109,8 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
                     HistoryHighlight.pick(
                         series = highlightSeries,
                         weightUnit = current.weightUnit,
-                        nowMs = System.currentTimeMillis(),
-                        random = Random(System.nanoTime()),
+                        nowMs = nowMs(),
+                        random = Random.Default,
                     )
                 }.take(5).firstOrNull { it != current.highlight } ?: current.highlight
             }

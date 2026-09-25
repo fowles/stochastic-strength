@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.fowles.stochastic_strength.domain.progression.CrossTuningRow
+import io.github.fowles.stochastic_strength.util.Decimal
 
 @Composable
 internal fun CrossTuningSection(rows: List<CrossTuningRow>, highlightedName: String? = null) {
@@ -84,7 +85,7 @@ private fun ContributionBar(contribution: Float) {
             )
         }
         Text(
-            text = "%.0f%%".format(contribution * 100f),
+            text = "${Decimal.format(contribution * 100f, 0)}%",
             style = MaterialTheme.typography.labelSmall,
             textAlign = TextAlign.End,
             modifier = Modifier.width(56.dp),

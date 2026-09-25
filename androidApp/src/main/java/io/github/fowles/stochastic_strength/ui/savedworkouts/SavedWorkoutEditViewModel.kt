@@ -1,7 +1,6 @@
 package io.github.fowles.stochastic_strength.ui.savedworkouts
 
 import android.app.Application
-import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -20,6 +19,7 @@ import io.github.fowles.stochastic_strength.domain.model.SavedWorkoutEntry
 import io.github.fowles.stochastic_strength.domain.model.SavedWorkoutNaming
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -240,7 +240,7 @@ class SavedWorkoutEditViewModel(
             // was deleted underneath us), so it would take the process down.
             CoroutineScope(Dispatchers.IO).launch {
                 runCatching { performSave() }
-                    .onFailure { Log.w(TAG, "saved-workout save after clear failed", it) }
+                    .onFailure { (getApplication<Application>() as StochasticStrengthApp).container.logger.info(TAG, "saved-workout save after clear failed: $it") }
             }
         }
     }

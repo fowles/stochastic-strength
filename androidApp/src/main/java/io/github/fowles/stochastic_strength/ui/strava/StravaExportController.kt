@@ -1,10 +1,10 @@
 package io.github.fowles.stochastic_strength.ui.strava
 
-import android.util.Log
 import io.github.fowles.stochastic_strength.data.AppDatabase
 import io.github.fowles.stochastic_strength.data.model.WeightUnit
 import io.github.fowles.stochastic_strength.domain.strava.StravaAuthException
 import io.github.fowles.stochastic_strength.domain.strava.StravaExporter
+import io.github.fowles.stochastic_strength.platform.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,6 +16,7 @@ class StravaExportController(
     private val exporter: StravaExporter,
     private val database: AppDatabase,
     private val scope: CoroutineScope,
+    private val logger: Logger,
 ) {
     private val _state = MutableStateFlow<StravaExportState>(StravaExportState.Idle)
     val state: StateFlow<StravaExportState> = _state.asStateFlow()
@@ -78,7 +79,7 @@ class StravaExportController(
                 .onFailure { e ->
                     // Leaving the screen is not a failed upload: no error state, no notification.
                     if (e is CancellationException) throw e
-                    Log.e("StravaExport", "Export failed", e)
+                    logger.info(TAG, "Export failed: $e")
                     if (e is StravaAuthException) {
                         _state.value = StravaExportState.NeedsAuth(exporter.getAuthUrl())
                     } else {
@@ -88,5 +89,9 @@ class StravaExportController(
                     }
                 }
         }
+    }
+
+    companion object {
+        private const val TAG = "StravaExport"
     }
 }

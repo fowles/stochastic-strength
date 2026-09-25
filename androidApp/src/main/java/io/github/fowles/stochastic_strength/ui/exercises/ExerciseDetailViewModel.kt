@@ -15,6 +15,7 @@ import io.github.fowles.stochastic_strength.data.model.WeightUnit
 import io.github.fowles.stochastic_strength.data.model.WorkoutSet
 import io.github.fowles.stochastic_strength.domain.ExerciseCoefficients
 import io.github.fowles.stochastic_strength.ui.components.sharedProgressionYRange
+import io.github.fowles.stochastic_strength.util.nowMs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -136,7 +137,7 @@ class ExerciseDetailViewModel(
                 ExerciseHurtState(
                     exerciseId = exercise.id,
                     isHurt = newIsHurt,
-                    asOf = System.currentTimeMillis(),
+                    asOf = nowMs(),
                 )
             )
             _state.value = _state.value.copy(isHurt = newIsHurt)
