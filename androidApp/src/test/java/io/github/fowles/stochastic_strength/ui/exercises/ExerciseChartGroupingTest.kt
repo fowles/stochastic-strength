@@ -1,17 +1,17 @@
 package io.github.fowles.stochastic_strength.ui.exercises
 
 import io.github.fowles.stochastic_strength.data.model.WorkoutSet
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.ZoneId
-import java.time.ZoneOffset
 
 class ExerciseChartGroupingTest {
 
     private val msPerDay = 86_400_000L
-    private val utc = ZoneOffset.UTC
+    private val utc = TimeZone.UTC
 
     private fun set(sessionId: Long, completedAt: Long) =
         WorkoutSet(
@@ -54,19 +54,19 @@ class ExerciseChartGroupingTest {
 
     @Test fun bucketsByLocalCalendarDayNotUtc() {
         // Workout started 8pm on Jan 15 in New York — which is already Jan 16 in UTC.
-        val ny = ZoneId.of("America/New_York")
-        val startInstant = LocalDateTime.of(2026, 1, 15, 20, 0).atZone(ny).toInstant()
-        val sessionTimeById = mapOf(1L to startInstant.toEpochMilli())
-        val s = set(sessionId = 1L, completedAt = startInstant.toEpochMilli())
+        val ny = TimeZone.of("America/New_York")
+        val startInstant = LocalDateTime(2026, 1, 15, 20, 0).toInstant(ny)
+        val sessionTimeById = mapOf(1L to startInstant.toEpochMilliseconds())
+        val s = set(sessionId = 1L, completedAt = startInstant.toEpochMilliseconds())
 
         // Local-zone bucketing attributes it to Jan 15...
         assertEquals(
-            LocalDate.of(2026, 1, 15).toEpochDay(),
+            LocalDate(2026, 1, 15).toEpochDays(),
             ExerciseChartGrouping.sessionDayKey(s, sessionTimeById, ny),
         )
         // ...whereas UTC would have wrongly put it on Jan 16.
         assertEquals(
-            LocalDate.of(2026, 1, 16).toEpochDay(),
+            LocalDate(2026, 1, 16).toEpochDays(),
             ExerciseChartGrouping.sessionDayKey(s, sessionTimeById, utc),
         )
     }

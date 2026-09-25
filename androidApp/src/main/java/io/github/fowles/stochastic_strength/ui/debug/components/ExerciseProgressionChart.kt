@@ -41,10 +41,7 @@ import com.patrykandpatrick.vico.compose.common.component.rememberShapeComponent
 import com.patrykandpatrick.vico.compose.common.component.rememberTextComponent
 import io.github.fowles.stochastic_strength.ui.components.fixedChartRangeProvider
 import io.github.fowles.stochastic_strength.ui.components.paddedChartRangeProvider
-import java.text.SimpleDateFormat
-import java.time.ZoneId
-import java.util.Locale
-import java.util.TimeZone
+import kotlinx.datetime.TimeZone
 
 enum class ProgressionSeriesStyle { LINE, FILLED_DOTS, HOLLOW_DOTS, PREDICTED_DOT }
 enum class ProgressionColorRole { OWN, SIBLINGS, MERGED, OWN_OBS, SIBLING_OBS, BAND, PREDICTED }
@@ -72,7 +69,7 @@ internal fun ExerciseProgressionChart(
     tooltipLabel: (epochDay: Long) -> CharSequence = { "" },
     yRange: ClosedFloatingPointRange<Double>? = null,
 ) {
-    val zone = remember { ZoneId.systemDefault() }
+    val zone = remember { TimeZone.currentSystemDefault() }
     val ordered = remember(series) { seriesPlotOrder(series) }
     val modelProducer = remember { CartesianChartModelProducer() }
     LaunchedEffect(ordered, zone) {
@@ -169,8 +166,7 @@ internal fun ExerciseProgressionChart(
         CartesianValueFormatter { _, value, _ -> yFormatter(value.toFloat()) }
     }
     val dateFormatter = remember(zone) {
-        val sdf = SimpleDateFormat("MMM d", Locale.getDefault()).apply { timeZone = TimeZone.getTimeZone(zone) }
-        CartesianValueFormatter { _, value, _ -> epochDayLabel(value.toLong(), sdf) }
+        CartesianValueFormatter { _, value, _ -> epochDayLabel(value.toLong()) }
     }
     val scrollState = rememberVicoScrollState(initialScroll = Scroll.Absolute.End)
 

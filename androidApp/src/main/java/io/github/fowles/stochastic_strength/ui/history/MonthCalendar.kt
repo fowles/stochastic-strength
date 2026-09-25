@@ -26,11 +26,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.first
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.YearMonth
-import java.time.format.TextStyle
-import androidx.compose.ui.platform.LocalConfiguration
+import io.github.fowles.stochastic_strength.ui.components.MONTH_YEAR_FORMAT
+import io.github.fowles.stochastic_strength.ui.components.NARROW_WEEKDAYS
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.YearMonth
+import kotlinx.datetime.format
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.onDay
+import kotlinx.datetime.plusMonth
+import kotlinx.datetime.todayIn
+import kotlinx.datetime.yearMonth
+import kotlin.time.Clock
 
 // Fixed per-day cell; months are packed at their natural width and scroll horizontally
 // rather than stretching to fit the screen.
@@ -75,11 +82,13 @@ fun MonthCalendar(
 
 /** Every month from the earliest to the latest workout, inclusive; today's month if none. */
 private fun monthsToShow(workoutDays: Set<LocalDate>): List<YearMonth> {
-    if (workoutDays.isEmpty()) return listOf(YearMonth.now())
-    val monthsWithWorkouts = workoutDays.map { YearMonth.from(it) }
+    if (workoutDays.isEmpty()) {
+        return listOf(Clock.System.todayIn(TimeZone.currentSystemDefault()).yearMonth)
+    }
+    val monthsWithWorkouts = workoutDays.map { it.yearMonth }
     val start = monthsWithWorkouts.min()
     val end = monthsWithWorkouts.max()
-    return generateSequence(start) { if (it < end) it.plusMonths(1) else null }.toList()
+    return generateSequence(start) { if (it < end) it.plusMonth() else null }.toList()
 }
 
 @Composable
@@ -88,10 +97,9 @@ private fun MonthColumn(
     workoutDays: Set<LocalDate>,
     onDayTap: (LocalDate) -> Unit,
 ) {
-    val locale = LocalConfiguration.current.locales[0]
     Column(modifier = Modifier.width(DAY_CELL_SIZE * DAYS_PER_WEEK)) {
         Text(
-            text = "${month.month.getDisplayName(TextStyle.SHORT, locale)} ${month.year}",
+            text = month.format(MONTH_YEAR_FORMAT),
             style = MaterialTheme.typography.titleSmall,
             textAlign = TextAlign.Center,
             modifier = Modifier.width(DAY_CELL_SIZE * DAYS_PER_WEEK).padding(bottom = 2.dp),
@@ -103,13 +111,11 @@ private fun MonthColumn(
 
 @Composable
 private fun WeekdayHeader() {
-    val locale = LocalConfiguration.current.locales[0]
     Row {
-        // Week starts Monday to match ISO DayOfWeek ordering used in the grid.
-        // DayOfWeek is a Java enum → values(), not the Kotlin-only .entries.
-        for (dow in DayOfWeek.values()) {
+        // Week starts Monday to match the ISO DayOfWeek ordering used in the grid.
+        for (narrowName in NARROW_WEEKDAYS) {
             Text(
-                text = dow.getDisplayName(TextStyle.NARROW, locale),
+                text = narrowName,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -125,10 +131,10 @@ private fun MonthGrid(
     workoutDays: Set<LocalDate>,
     onDayTap: (LocalDate) -> Unit,
 ) {
-    val firstOfMonth = month.atDay(1)
+    val firstOfMonth = month.onDay(1)
     // Monday=1..Sunday=7 → blanks before day 1.
-    val leadingBlanks = firstOfMonth.dayOfWeek.value - 1
-    val daysInMonth = month.lengthOfMonth()
+    val leadingBlanks = firstOfMonth.dayOfWeek.isoDayNumber - 1
+    val daysInMonth = month.numberOfDays
     val rows = (leadingBlanks + daysInMonth + 6) / DAYS_PER_WEEK
 
     for (week in 0 until rows) {
@@ -140,7 +146,7 @@ private fun MonthGrid(
                     contentAlignment = Alignment.Center,
                 ) {
                     if (dayNumber in 1..daysInMonth) {
-                        val date = month.atDay(dayNumber)
+                        val date = month.onDay(dayNumber)
                         DayCell(
                             dayNumber = dayNumber,
                             isWorkout = date in workoutDays,

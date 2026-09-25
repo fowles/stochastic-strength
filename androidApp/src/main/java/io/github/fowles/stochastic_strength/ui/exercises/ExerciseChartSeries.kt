@@ -3,7 +3,7 @@ package io.github.fowles.stochastic_strength.ui.exercises
 import io.github.fowles.stochastic_strength.domain.progression.ExerciseProgressionData
 import io.github.fowles.stochastic_strength.domain.progression.ProgressionPoint
 import io.github.fowles.stochastic_strength.ui.debug.components.timestampToLocalEpochDay
-import java.time.ZoneId
+import kotlinx.datetime.TimeZone
 
 /** One plotted point, keyed to the start of its local day (the chart's x-grid). */
 data class ChartPoint(val dateMs: Long, val weightKg: Float)
@@ -21,10 +21,10 @@ internal data class ExerciseChartSeries(
 )
 
 /** Buckets pipeline points onto the chart's local-day x-grid, keeping order and duplicates. */
-private fun List<ProgressionPoint>.toChartPoints(zone: ZoneId): List<ChartPoint> =
+private fun List<ProgressionPoint>.toChartPoints(zone: TimeZone): List<ChartPoint> =
     map { ChartPoint(dateMs = timestampToLocalEpochDay(it.timestampMs, zone) * 86_400_000L, weightKg = it.value) }
 
-internal fun exerciseChartSeries(data: ExerciseProgressionData, zone: ZoneId): ExerciseChartSeries =
+internal fun exerciseChartSeries(data: ExerciseProgressionData, zone: TimeZone): ExerciseChartSeries =
     ExerciseChartSeries(
         estimate = data.series.merged.toChartPoints(zone),
         own = data.series.ownObservations.toChartPoints(zone),

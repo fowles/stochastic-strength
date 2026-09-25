@@ -3,11 +3,12 @@ package io.github.fowles.stochastic_strength.ui.debug.components
 import androidx.compose.ui.graphics.Color
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker
 import com.patrykandpatrick.vico.compose.cartesian.marker.LineCartesianLayerMarkerTarget
-import java.text.SimpleDateFormat
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import java.util.Date
+import io.github.fowles.stochastic_strength.ui.components.MONTH_DAY_FORMAT
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.format
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
 
 data class DebugChartPoint(val timestampMs: Long, val value: Float)
 
@@ -18,15 +19,12 @@ data class DebugChartPoint(val timestampMs: Long, val value: Float)
  * in the system default zone), so the index must reflect the *local*
  * calendar day rather than UTC.
  */
-internal fun timestampToLocalEpochDay(timestampMs: Long, zone: ZoneId): Long =
-    Instant.ofEpochMilli(timestampMs).atZone(zone).toLocalDate().toEpochDay()
+internal fun timestampToLocalEpochDay(timestampMs: Long, zone: TimeZone): Long =
+    Instant.fromEpochMilliseconds(timestampMs).toLocalDateTime(zone).date.toEpochDays()
 
-/**
- * Renders an epoch-day index using [sdf], whose [SimpleDateFormat.timeZone]
- * must match the zone used to produce the index.
- */
-internal fun epochDayLabel(epochDay: Long, sdf: SimpleDateFormat): String =
-    sdf.format(Date(LocalDate.ofEpochDay(epochDay).atStartOfDay(sdf.timeZone.toZoneId()).toInstant().toEpochMilli()))
+/** Renders an epoch-day index as "MMM d" ("Mar 9"). */
+internal fun epochDayLabel(epochDay: Long): String =
+    LocalDate.fromEpochDays(epochDay).format(MONTH_DAY_FORMAT)
 
 /**
  * Builds the floating marker label shown when the user holds a point.

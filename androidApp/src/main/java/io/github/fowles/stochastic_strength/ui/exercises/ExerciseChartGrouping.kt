@@ -1,8 +1,9 @@
 package io.github.fowles.stochastic_strength.ui.exercises
 
 import io.github.fowles.stochastic_strength.data.model.WorkoutSet
-import java.time.Instant
-import java.time.ZoneId
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
 
 /** Groups workout sets into chart day-buckets by the anchor time of their session. */
 object ExerciseChartGrouping {
@@ -17,8 +18,8 @@ object ExerciseChartGrouping {
      * follow [zone] (the phone's timezone). Falls back to the set's own
      * completion time if its session has no entry.
      */
-    fun sessionDayKey(set: WorkoutSet, sessionTimeById: Map<Long, Long>, zone: ZoneId): Long {
+    fun sessionDayKey(set: WorkoutSet, sessionTimeById: Map<Long, Long>, zone: TimeZone): Long {
         val anchor = sessionTimeById[set.sessionId] ?: set.completedAt ?: 0L
-        return Instant.ofEpochMilli(anchor).atZone(zone).toLocalDate().toEpochDay()
+        return Instant.fromEpochMilliseconds(anchor).toLocalDateTime(zone).date.toEpochDays()
     }
 }

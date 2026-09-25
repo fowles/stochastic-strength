@@ -3,15 +3,14 @@ package io.github.fowles.stochastic_strength.ui.exercises
 import io.github.fowles.stochastic_strength.domain.progression.ExerciseProgressionData
 import io.github.fowles.stochastic_strength.domain.progression.ExerciseProgressionSeries
 import io.github.fowles.stochastic_strength.domain.progression.ProgressionPoint
+import kotlinx.datetime.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.ZoneId
-import java.time.ZoneOffset
 
 class ExerciseChartSeriesTest {
 
-    private val zone = ZoneOffset.UTC
+    private val zone = TimeZone.UTC
     private val dayMs = 86_400_000L
     private val hourMs = 3_600_000L
 
@@ -67,7 +66,7 @@ class ExerciseChartSeriesTest {
     @Test
     fun `points are bucketed by local day, not UTC`() {
         // 03:00 UTC on day 10 is still the evening of day 9 in New York.
-        val ny = ZoneId.of("America/New_York")
+        val ny = TimeZone.of("America/New_York")
         val series = exerciseChartSeries(data(merged = listOf(at(10, 3, 100f))), ny)
         assertEquals(listOf(ChartPoint(9 * dayMs, 100f)), series.estimate)
     }

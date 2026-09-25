@@ -19,11 +19,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toJavaLocalDate
-import java.time.LocalDate
-import java.time.ZoneId
+import kotlinx.datetime.todayIn
 import kotlin.random.Random
+import kotlin.time.Clock
 
 enum class ImportMode { ADDITIVE, DESTRUCTIVE }
 
@@ -58,7 +58,7 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
     }
 
     private suspend fun reloadInternal(message: String? = null) {
-        val zone = ZoneId.systemDefault()
+        val zone = TimeZone.currentSystemDefault()
         val nowMs = System.currentTimeMillis()
         val profile = app.database.userProfileDao().getProfile()
         val weightUnit = profile?.weightUnit ?: WeightUnit.KG
@@ -75,10 +75,10 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
         }
         val workoutDays = HistoryRows.workoutDays(
             rawSessions.filter { it.endTime != null }.map { it.startTime },
-            TimeZone.currentSystemDefault(),
-        ).map { it.toJavaLocalDate() }.toSet()
+            zone,
+        )
         // Daily-stable pick; "Inspire me" in the menu re-rolls on demand.
-        val seed = LocalDate.now(zone).toEpochDay()
+        val seed = Clock.System.todayIn(zone).toEpochDays()
         val highlight = withContext(Dispatchers.Default) {
             highlightSeries = repository.buildHighlightSeries()
             HistoryHighlight.pick(

@@ -15,15 +15,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.toInstant
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.time.LocalDate
-import java.time.ZoneId
 
 /**
  * Drives [HistoryScreenContent] — the real screen, minus only its view model — over a hand-built
@@ -47,8 +47,7 @@ class HistoryDeleteTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private val zone: ZoneId = ZoneId.systemDefault()
-    private val kotlinZone: TimeZone = TimeZone.currentSystemDefault()
+    private val zone: TimeZone = TimeZone.currentSystemDefault()
 
     /** Deletes land from a coroutine on the main dispatcher, the way `confirmDelete` does. */
     private val scope = CoroutineScope(Dispatchers.Main.immediate)
@@ -57,7 +56,7 @@ class HistoryDeleteTest {
     fun tearDown() = scope.cancel()
 
     private fun startMs(date: LocalDate): Long =
-        date.atTime(12, 0).atZone(zone).toInstant().toEpochMilli()
+        LocalDateTime(date.year, date.month, date.day, 12, 0).toInstant(zone).toEpochMilliseconds()
 
     private fun item(id: Long, date: LocalDate, exercise: String): SessionListItem {
         val start = startMs(date)
@@ -72,8 +71,7 @@ class HistoryDeleteTest {
     /** Mirrors `HistoryViewModel.reloadInternal`: the calendar is rebuilt from the sessions. */
     private fun stateOf(sessions: List<SessionListItem>) = HistoryState(
         highlight = "Keep going.",
-        workoutDays = HistoryRows.workoutDays(sessions.map { it.session.startTime }, kotlinZone)
-            .map { it.toJavaLocalDate() }.toSet(),
+        workoutDays = HistoryRows.workoutDays(sessions.map { it.session.startTime }, zone),
         sessions = sessions,
         loading = false,
     )
@@ -82,9 +80,9 @@ class HistoryDeleteTest {
     fun deletingTheFirstSessionRemovesItAndKeepsTheRest() {
         // Two months, so the list carries month headers and entry indices are not row indices.
         val all = listOf(
-            item(1L, LocalDate.of(2026, 3, 10), "Squat"),
-            item(2L, LocalDate.of(2026, 2, 20), "Bench Press"),
-            item(3L, LocalDate.of(2026, 2, 5), "Deadlift"),
+            item(1L, LocalDate(2026, 3, 10), "Squat"),
+            item(2L, LocalDate(2026, 2, 20), "Bench Press"),
+            item(3L, LocalDate(2026, 2, 5), "Deadlift"),
         )
         val flow = MutableStateFlow(stateOf(all))
 

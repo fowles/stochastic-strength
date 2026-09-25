@@ -38,20 +38,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.fowles.stochastic_strength.domain.history.HistoryRow
 import io.github.fowles.stochastic_strength.domain.history.HistoryRows
 import io.github.fowles.stochastic_strength.ui.components.BackTopAppBar
+import io.github.fowles.stochastic_strength.ui.components.FULL_MONTH_YEAR_FORMAT
 import io.github.fowles.stochastic_strength.ui.components.LoadingBox
 import io.github.fowles.stochastic_strength.ui.components.formatDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.YearMonth
-import kotlinx.datetime.toJavaYearMonth
-import kotlinx.datetime.toKotlinLocalDate
-import java.time.format.TextStyle
+import kotlinx.datetime.format
 import kotlinx.coroutines.launch
 
 @Composable
@@ -229,7 +227,7 @@ fun HistoryScreenContent(
             MonthCalendar(
                 workoutDays = state.workoutDays,
                 onDayTap = { date ->
-                    HistoryRows.firstRowIndexForDate(rows, date.toKotlinLocalDate())?.let { index ->
+                    HistoryRows.firstRowIndexForDate(rows, date)?.let { index ->
                         scope.launch { listState.animateScrollToItem(index) }
                     }
                 },
@@ -274,10 +272,8 @@ fun HistoryScreenContent(
 
 @Composable
 private fun MonthDividerRow(month: YearMonth) {
-    val locale = LocalConfiguration.current.locales[0]
-    val javaMonth = month.toJavaYearMonth()
     Text(
-        text = "${javaMonth.month.getDisplayName(TextStyle.FULL, locale)} ${javaMonth.year}",
+        text = month.format(FULL_MONTH_YEAR_FORMAT),
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier

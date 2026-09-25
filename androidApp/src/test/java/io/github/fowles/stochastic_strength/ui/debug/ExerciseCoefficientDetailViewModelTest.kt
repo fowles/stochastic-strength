@@ -4,9 +4,9 @@ import io.github.fowles.stochastic_strength.data.model.WeightUnit
 import io.github.fowles.stochastic_strength.domain.progression.ObservedSet
 import io.github.fowles.stochastic_strength.domain.progression.ProgressionFrame
 import io.github.fowles.stochastic_strength.domain.progression.SessionExerciseObservation
+import kotlinx.datetime.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.time.ZoneId
 
 class ExerciseCoefficientDetailViewModelTest {
 
@@ -24,7 +24,7 @@ class ExerciseCoefficientDetailViewModelTest {
     }
 
     @Test fun buildFrameViewsKeysByEpochDayAndDefaultsToPredicted() {
-        val zone = ZoneId.of("UTC")
+        val zone = TimeZone.of("UTC")
         val dayMs = 86_400_000L
         val trace10 = io.github.fowles.stochastic_strength.domain.belief.PrescriptionTrace(emptyList(), 10f)
         val trace20 = io.github.fowles.stochastic_strength.domain.belief.PrescriptionTrace(emptyList(), 20f)

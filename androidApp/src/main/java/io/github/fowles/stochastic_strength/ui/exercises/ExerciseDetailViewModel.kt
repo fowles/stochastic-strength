@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import java.time.ZoneId
+import kotlinx.datetime.TimeZone
 
 data class ExerciseSetEntry(
     val exerciseName: String,
@@ -64,7 +64,7 @@ class ExerciseDetailViewModel(
     }
 
     private suspend fun loadChartData(exercise: Exercise) {
-        val zone = ZoneId.systemDefault()
+        val zone = TimeZone.currentSystemDefault()
         // Bucket each session by its END time — the same `asOf` the belief replay stamps a session
         // with — so a tapped day lists exactly the sets whose dots sit on it.
         val sessionAnchorById = repository.getAllSessions().associate { it.id to (it.endTime ?: it.startTime) }
@@ -97,7 +97,7 @@ class ExerciseDetailViewModel(
     private suspend fun siblingSetsByDay(
         exercise: Exercise,
         sessionAnchorById: Map<Long, Long>,
-        zone: ZoneId,
+        zone: TimeZone,
     ): Map<Long, List<ExerciseSetEntry>> {
         val related = repository.observeAllExercises().first().filter {
             it.primaryMuscle == exercise.primaryMuscle && it.id != exerciseId

@@ -77,13 +77,14 @@ import io.github.fowles.stochastic_strength.ui.ExerciseSetSection
 import io.github.fowles.stochastic_strength.ui.YoutubeFormCard
 import io.github.fowles.stochastic_strength.ui.components.BackTopAppBar
 import io.github.fowles.stochastic_strength.ui.components.LoadingBox
+import io.github.fowles.stochastic_strength.ui.components.MONTH_DAY_FORMAT
+import io.github.fowles.stochastic_strength.ui.components.WEEKDAY_MONTH_DAY_FORMAT
 import io.github.fowles.stochastic_strength.ui.components.fixedChartRangeProvider
 import io.github.fowles.stochastic_strength.ui.components.paddedChartRangeProvider
 import io.github.fowles.stochastic_strength.ui.debug.components.formatLineMarkerLabel
 import io.github.fowles.stochastic_strength.ui.toSummarySet
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.format
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -345,9 +346,8 @@ private fun ExerciseChart(
         CartesianValueFormatter { _, value, _ -> WeightFormatter.format(value.toFloat(), weightUnit) }
     }
     val dateFormatter = remember {
-        val fmt = DateTimeFormatter.ofPattern("MMM d", Locale.getDefault())
         CartesianValueFormatter { _, value, _ ->
-            LocalDate.ofEpochDay(value.toLong()).format(fmt)
+            LocalDate.fromEpochDays(value.toLong()).format(MONTH_DAY_FORMAT)
         }
     }
 
@@ -403,14 +403,13 @@ private fun rememberSelectionMarker(weightUnit: WeightUnit, estimateColor: Color
         background = labelBackground,
     )
     val guideline = rememberAxisGuidelineComponent()
-    val fmt = remember { DateTimeFormatter.ofPattern("MMM d", Locale.getDefault()) }
     // The estimate trend line is drawn in [estimateColor]; exclude it so the
     // marker reports only the plotted observed points, not the trend line's value.
-    val valueFormatter = remember(fmt, weightUnit, estimateColor) {
+    val valueFormatter = remember(weightUnit, estimateColor) {
         DefaultCartesianMarker.ValueFormatter { _, targets ->
             formatLineMarkerLabel(
                 targets = targets,
-                xLabel = { x -> LocalDate.ofEpochDay(x.toLong()).format(fmt) },
+                xLabel = { x -> LocalDate.fromEpochDays(x.toLong()).format(MONTH_DAY_FORMAT) },
                 yLabel = { y -> WeightFormatter.format(y.toFloat(), weightUnit) },
                 excludeColor = estimateColor,
             )
@@ -433,10 +432,9 @@ private fun SelectedDayDetail(
     weightUnit: WeightUnit,
     modifier: Modifier = Modifier,
 ) {
-    val fmt = remember { DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.getDefault()) }
     Column(modifier = modifier) {
         Text(
-            text = LocalDate.ofEpochDay(day).format(fmt),
+            text = LocalDate.fromEpochDays(day).format(WEEKDAY_MONTH_DAY_FORMAT),
             style = MaterialTheme.typography.titleSmall,
             modifier = Modifier.padding(bottom = 4.dp),
         )

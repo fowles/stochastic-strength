@@ -26,7 +26,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import java.time.ZoneId
+import kotlinx.datetime.TimeZone
 
 data class FrameView(
     val timestampMs: Long,
@@ -55,7 +55,7 @@ internal fun buildFrameViews(
     frames: List<ProgressionFrame>,
     predictedFrame: ProgressionFrame?,
     unit: WeightUnit,
-    zone: ZoneId,
+    zone: TimeZone,
 ): Pair<Map<Long, FrameView>, Long?> {
     val all = frames + listOfNotNull(predictedFrame)
     if (all.isEmpty()) return emptyMap<Long, FrameView>() to null
@@ -109,7 +109,7 @@ class ExerciseCoefficientDetailViewModel(
             val data = repository.getExerciseProgressionData(exerciseId)
             val series = data.series
             val (framesByEpochDay, defaultEpochDay) =
-                buildFrameViews(data.frames, data.predictedFrame, weightUnit, ZoneId.systemDefault())
+                buildFrameViews(data.frames, data.predictedFrame, weightUnit, TimeZone.currentSystemDefault())
             fun pts(list: List<io.github.fowles.stochastic_strength.domain.progression.ProgressionPoint>) =
                 list.map { DebugChartPoint(it.timestampMs, it.value) }
             val predictedPoint = data.predictedFrame?.let { pf ->

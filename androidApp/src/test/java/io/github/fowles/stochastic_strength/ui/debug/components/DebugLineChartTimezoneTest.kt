@@ -1,13 +1,10 @@
 package io.github.fowles.stochastic_strength.ui.debug.components
 
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.text.SimpleDateFormat
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.ZonedDateTime
-import java.util.Locale
-import java.util.TimeZone
 
 /**
  * Pins the chart x-axis to the local calendar day so that dots and tick
@@ -22,40 +19,35 @@ class DebugLineChartTimezoneTest {
 
     @Test
     fun `late evening east-coast timestamp maps to the local calendar day`() {
-        val zone = ZoneId.of("America/New_York")
+        val zone = TimeZone.of("America/New_York")
         // 2026-06-11 23:00 EDT = 2026-06-12 03:00 UTC
         // Local date is Jun 11; UTC date is Jun 12.
-        val ts = ZonedDateTime.of(2026, 6, 11, 23, 0, 0, 0, zone)
-            .toInstant().toEpochMilli()
+        val ts = LocalDateTime(2026, 6, 11, 23, 0).toInstant(zone).toEpochMilliseconds()
 
         assertEquals(
-            LocalDate.of(2026, 6, 11).toEpochDay(),
+            kotlinx.datetime.LocalDate(2026, 6, 11).toEpochDays(),
             timestampToLocalEpochDay(ts, zone),
         )
     }
 
     @Test
     fun `early morning sydney timestamp maps to the local calendar day`() {
-        val zone = ZoneId.of("Australia/Sydney")
+        val zone = TimeZone.of("Australia/Sydney")
         // 2026-06-12 06:00 AEST = 2026-06-11 20:00 UTC
         // Local date is Jun 12; UTC date is Jun 11.
-        val ts = ZonedDateTime.of(2026, 6, 12, 6, 0, 0, 0, zone)
-            .toInstant().toEpochMilli()
+        val ts = LocalDateTime(2026, 6, 12, 6, 0).toInstant(zone).toEpochMilliseconds()
 
         assertEquals(
-            LocalDate.of(2026, 6, 12).toEpochDay(),
+            kotlinx.datetime.LocalDate(2026, 6, 12).toEpochDays(),
             timestampToLocalEpochDay(ts, zone),
         )
     }
 
     @Test
     fun `formatting a local epoch day renders the same calendar day in that zone`() {
-        val zone = ZoneId.of("America/New_York")
-        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
-            timeZone = TimeZone.getTimeZone(zone)
-        }
-        val day = LocalDate.of(2026, 6, 11).toEpochDay()
+        // Pins the literal output instead of re-deriving it through a formatter.
+        val day = kotlinx.datetime.LocalDate(2026, 6, 11).toEpochDays()
 
-        assertEquals("2026-06-11", epochDayLabel(day, sdf))
+        assertEquals("Jun 11", epochDayLabel(day))
     }
 }
