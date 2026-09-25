@@ -26,6 +26,7 @@ import io.github.fowles.stochastic_strength.domain.model.SavedWorkoutEntry
 import io.github.fowles.stochastic_strength.data.model.WorkoutSession
 import io.github.fowles.stochastic_strength.ui.loadWorkoutSummary
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
@@ -1622,6 +1623,27 @@ class WorkoutSessionControllerTest {
         f.controller.discardWorkout()
         withTimeout(2000) { nav.await() }
         assertTrue(f.db.exerciseHurtStateDao().get(hurt)!!.isHurt)
+    }
+
+    @Test
+    fun finishing_emitsSavedWithTheSessionsStartAndEnd() = runBlocking<Unit> {
+        val sessionId = (controller.state.value as WorkoutState.ActiveSet).sessionId
+        val startMs = db.workoutSessionDao().getById(sessionId)!!.startTime
+        val ended = async(start = CoroutineStart.UNDISPATCHED) { bus.sessionEnded.first() }
+        controller.stopWorkout()
+        awaitState<WorkoutState.Resting>()
+        controller.skipRest()
+        awaitState<WorkoutState.Done>()
+        val saved = withTimeout(2000) { ended.await() } as SessionEnd.Saved
+        assertEquals(startMs, saved.startMs)
+        assertEquals(db.workoutSessionDao().getById(sessionId)!!.endTime, saved.endMs)
+    }
+
+    @Test
+    fun discarding_emitsDiscarded() = runBlocking<Unit> {
+        val ended = async(start = CoroutineStart.UNDISPATCHED) { bus.sessionEnded.first() }
+        controller.discardWorkout()
+        assertEquals(SessionEnd.Discarded, withTimeout(2000) { ended.await() })
     }
 
     private suspend fun toLastWarmup() {

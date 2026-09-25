@@ -928,6 +928,7 @@ class WorkoutSessionController(
             // Loading first: the notification clears and no further plan snapshot is taken.
             setState(WorkoutState.Loading)
             repository.deleteSession(sessionId)
+            bus.sessionEnded.emit(SessionEnd.Discarded)
             _navigationEvent.send(NavigationEvent.WorkoutCompleted)
         }
     }
@@ -1030,8 +1031,10 @@ class WorkoutSessionController(
 
     private fun finishWorkout(sessionId: Long, endTime: Long = nowMs()) {
         scope.launch {
+            val startTime = database.workoutSessionDao().getById(sessionId)?.startTime ?: endTime
             repository.closeSession(sessionId, endTime)
             setState(WorkoutState.Done(sessionId))
+            bus.sessionEnded.emit(SessionEnd.Saved(startTime, endTime))
             // Here rather than on the Done button: system back leaves the Done screen without
             // tapping it, and the next plan would be priced from beliefs that predate today's sets.
             withContext(NonCancellable) { repository.finishSession() }
