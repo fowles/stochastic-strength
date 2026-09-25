@@ -6,4 +6,8 @@ package io.github.fowles.stochastic_strength.platform
  */
 fun interface Logger {
     fun info(tag: String, message: String)
+
+    /** A failure worth an error-level line. Platform loggers override this to keep the severity. */
+    fun warn(tag: String, message: String, throwable: Throwable? = null) =
+        info(tag, if (throwable == null) message else "$message: $throwable")
 }

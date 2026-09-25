@@ -231,7 +231,7 @@ class SavedWorkoutEditViewModel(
             // was deleted underneath us), so it would take the process down.
             CoroutineScope(Dispatchers.IO).launch {
                 runCatching { performSave() }
-                    .onFailure { container.logger.info(TAG, "saved-workout save after clear failed: $it") }
+                    .onFailure { container.logger.warn(TAG, "saved-workout save after clear failed", it) }
             }
         }
     }

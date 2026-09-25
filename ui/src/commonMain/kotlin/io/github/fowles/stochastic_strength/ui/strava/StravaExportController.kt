@@ -79,7 +79,7 @@ class StravaExportController(
                 .onFailure { e ->
                     // Leaving the screen is not a failed upload: no error state, no notification.
                     if (e is CancellationException) throw e
-                    logger.info(TAG, "Export failed: $e")
+                    logger.warn(TAG, "Export failed", e)
                     if (e is StravaAuthException) {
                         _state.value = StravaExportState.NeedsAuth(exporter.getAuthUrl())
                     } else {
