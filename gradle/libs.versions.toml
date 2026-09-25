@@ -24,6 +24,8 @@ androidxAnnotation = "1.11.0"
 androidxTestRunner = "1.7.0"
 filekit = "0.16.0"
 composeMultiplatform = "1.12.1"
+# androidx Compose ui under Compose Multiplatform 1.12.1, for the androidx-only ui-test-manifest.
+androidxComposeUi = "1.12.1"
 composeMaterial3Multiplatform = "1.9.0"
 jetbrainsLifecycle = "2.11.0"
 jetbrainsNavigation = "2.9.2"
@@ -40,8 +42,7 @@ androidx-activity-compose = { group = "androidx.activity", name = "activity-comp
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
 androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
 androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
-androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
-androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
+androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest", version.ref = "androidxComposeUi" }
 androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
 androidx-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
 androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }

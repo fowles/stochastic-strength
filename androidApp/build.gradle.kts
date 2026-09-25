@@ -73,21 +73,11 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.play.services.location)
     implementation(libs.tink.android)
-    testImplementation(libs.junit)
     implementation(libs.kotlinx.coroutines.core)
-    // The UI tests still live here until they move to :ui; they reach :ui's implementation
-    // dependencies directly, so those are declared for the test classpaths only.
-    testImplementation(libs.vico.compose.m3)
-    androidTestImplementation(libs.jb.lifecycle.runtime.compose)
-    androidTestImplementation(libs.jb.lifecycle.viewmodel.savedstate)
-    androidTestImplementation(libs.filekit.dialogs.compose)
-    androidTestImplementation(platform(libs.androidx.compose.bom))
-    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
-    // No test imports espresso, but compose ui-test drives input through it, and the version it
-    // pulls in transitively crashes on current API levels (InputManager.getInstance is gone).
-    androidTestImplementation(libs.androidx.espresso.core)
+    // The UI tests live in :ui; only the Tink-backed token store's device test is left here.
+    androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.junit)
-    debugImplementation(libs.androidx.compose.ui.test.manifest)
+    androidTestImplementation(libs.junit)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
 

@@ -8,6 +8,10 @@ plugins {
 }
 
 kotlin {
+    // Applied explicitly so the extra dependsOn edge below (androidDeviceTest → uiTest) is allowed
+    // alongside the default hierarchy.
+    applyDefaultHierarchyTemplate()
+
     android {
         namespace = "io.github.fowles.stochastic_strength.ui"
         compileSdk = 37
@@ -41,6 +45,28 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
+        }
+        // Compose UI tests written once against the common runComposeUiTest API. Today they run on
+        // the emulator through androidDeviceTest; sub-project 3 points iosSimulatorArm64Test here too.
+        val uiTest = create("uiTest") {
+            dependencies {
+                implementation(kotlin("test"))
+                implementation(libs.jb.compose.ui.test)
+            }
+        }
+        getByName("androidDeviceTest") {
+            dependsOn(uiTest)
+            dependencies {
+                implementation(libs.androidx.test.runner)
+                implementation(libs.androidx.junit)
+                implementation(libs.junit)
+                implementation(libs.kotlinx.coroutines.test)
+                implementation(libs.androidx.room.testing)
+                // Nothing imports espresso, but compose ui-test drives input through it, and the
+                // transitive version crashes on current API levels (InputManager.getInstance is gone).
+                implementation(libs.androidx.espresso.core)
+                implementation(libs.androidx.compose.ui.test.manifest)
+            }
         }
     }
 }

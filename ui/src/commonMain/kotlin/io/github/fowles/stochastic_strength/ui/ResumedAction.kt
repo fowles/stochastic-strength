@@ -21,10 +21,8 @@ fun rememberResumedAction(action: () -> Unit): () -> Unit {
     val current = rememberUpdatedState(action)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val scope = rememberCoroutineScope()
-    return remember(lifecycle, scope) {
-        {
-            scope.launch { lifecycle.withResumed { current.value() } }
-            Unit
-        }
+    // The explicit type makes the inner lambda return Unit rather than launch's Job.
+    return remember<() -> Unit>(lifecycle, scope) {
+        { scope.launch { lifecycle.withResumed { current.value() } } }
     }
 }
