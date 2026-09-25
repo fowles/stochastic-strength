@@ -1,6 +1,11 @@
 package io.github.fowles.stochastic_strength.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavOptionsBuilder
@@ -41,8 +46,17 @@ private fun NavController.navigateIfResumed(route: String, builder: NavOptionsBu
 }
 
 @Composable
-fun AppNavigation() {
+fun AppNavigation(startInWorkout: Boolean = false) {
     val navController = rememberNavController()
+    // A workout killed mid-session reopens where it stopped: straight onto the workout screen, once,
+    // with Home underneath so finishing it lands where it always does.
+    var resumeHandled by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (startInWorkout && !resumeHandled) {
+            resumeHandled = true
+            navController.navigate("workout")
+        }
+    }
 
     NavHost(navController = navController, startDestination = "home") {
         composable("home") {

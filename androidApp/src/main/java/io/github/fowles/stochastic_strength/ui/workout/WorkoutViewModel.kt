@@ -86,6 +86,10 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
             preferredExerciseCount = profile?.preferredExerciseCount ?: WorkoutGenerator.DEFAULT_EXERCISE_COUNT
             preferredRepMin = profile?.preferredRepMin ?: DEFAULT_REP_MIN
             preferredRepMax = profile?.preferredRepMax ?: DEFAULT_REP_MAX
+            // A workout the last process was killed in: pick it up where it stopped instead of planning anew.
+            app.takeResumableSessionId()?.let { id ->
+                if (controller.resumeSession(id, _weightUnit.value)) return@launch
+            }
             val resolved = resolveLocation()
             val routine = controller.initializeSession(
                 locationId = resolved.locationId,

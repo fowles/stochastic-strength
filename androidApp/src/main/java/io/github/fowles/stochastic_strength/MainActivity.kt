@@ -13,7 +13,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             StochasticStrengthTheme {
-                AppNavigation()
+                AppNavigation(startInWorkout = (application as StochasticStrengthApp).hasResumableSession)
             }
         }
     }
