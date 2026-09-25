@@ -6,6 +6,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 
 /** What the shared UI needs from the platform it runs on. Built once by the host activity/view controller. */
 class UiPlatform(
+    /** WorkoutViewModel keeps this across configuration changes, so it must not hold the Activity/view controller. */
     val haptics: Haptics,
     val permissions: PermissionRequester,
     /** Mid-workout Back leaves the workout running and backgrounds the app (Android: moveTaskToBack). */

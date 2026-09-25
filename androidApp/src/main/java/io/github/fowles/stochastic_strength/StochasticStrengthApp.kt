@@ -1,6 +1,7 @@
 package io.github.fowles.stochastic_strength
 
 import android.app.Application
+import android.app.ForegroundServiceStartNotAllowedException
 import android.content.Intent
 import io.github.fowles.stochastic_strength.data.buildAppDatabase
 import io.github.fowles.stochastic_strength.domain.strava.StravaCredentials
@@ -41,13 +42,23 @@ class StochasticStrengthApp : Application() {
 
         // The workout's live notification: the service starts when a session goes live and stops
         // itself when the state goes null. Collected app-wide so no screen owns it. A null → live
-        // transition only ever comes from a workout the user just started (or resumed) in the
-        // foreground, so the foreground-service start is always allowed.
+        // transition usually comes from a workout the user just started (or resumed) in the
+        // foreground, but on the resume path WorkoutViewModel does DB reads before setState, so a
+        // backgrounding (e.g. Home) in that window can land this call while the app is no longer
+        // in the foreground. Catch the same exception WorkoutNotificationService.onStartCommand
+        // already guards against instead of letting it crash this scope's uncaught exception.
         container.applicationScope.launch(Dispatchers.Main) {
             var live = false
             container.workoutSessionBus.notificationState.collect { s ->
                 if (s != null && !live) {
-                    startForegroundService(Intent(this@StochasticStrengthApp, WorkoutNotificationService::class.java))
+                    try {
+                        startForegroundService(Intent(this@StochasticStrengthApp, WorkoutNotificationService::class.java))
+                    } catch (e: ForegroundServiceStartNotAllowedException) {
+                        container.logger.info(
+                            "StochasticStrengthApp",
+                            "startForegroundService refused (app not in foreground); notification skipped: $e",
+                        )
+                    }
                 }
                 live = s != null
             }

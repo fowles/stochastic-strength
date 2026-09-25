@@ -44,7 +44,7 @@ Three pieces of Android code leave the ViewModels outright rather than hiding be
    unchanged: location never blocks workout start, and a denied permission reads as "unavailable".
 3. **Foreground-service start leaves `WorkoutViewModel`.** `:androidApp` collects
    `workoutSessionBus.notificationState` in the application scope and starts
-   `WorkoutNotificationService` on the first non-null emission — the trigger the ViewModel uses
+   `WorkoutNotificationService` on each null → non-null transition — the trigger the ViewModel uses
    today. `:ui` needs no live-surface seam; iOS will hang HealthKit and the Live Activity off the
    same bus in sub-project 3.
 
