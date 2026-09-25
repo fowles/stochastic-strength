@@ -42,7 +42,9 @@ class WorkoutNotificationService : Service() {
         } catch (e: ForegroundServiceStartNotAllowedException) {
             // dataSync's ~6h/day quota (target SDK 36) is exhausted. The workout itself lives in
             // the ViewModel and keeps going without the notification; if the process later dies,
-            // WorkoutRepository.closeOrphanedSessions() keeps its logged sets at the next launch.
+            // WorkoutRepository.closeOrphanedSessions() runs at the next launch — it resumes this
+            // session (stored plan, activity within the 12h window) or closes it at its last set,
+            // keeping the logged sets either way.
             Log.w(TAG, "startForeground refused (quota exhausted); stopping", e)
             stopSelf()
             return START_NOT_STICKY

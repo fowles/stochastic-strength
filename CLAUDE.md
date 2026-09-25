@@ -6,26 +6,39 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```bash
 # Build
-./gradlew :app:assembleDebug
+./gradlew :androidApp:assembleDebug
 
-# Unit tests (runs on JVM, no device needed)
-./gradlew :app:testDebugUnitTest
+# :core JVM tests (pure-domain, backtest, JVM migration helpers)
+./gradlew :core:jvmTest
 
-# Run a single unit test class
-./gradlew :app:testDebugUnitTest --tests "*WorkoutPlannerTest"
+# :core iOS tests / compile check
+./gradlew :core:iosSimulatorArm64Test
+./gradlew :core:compileKotlinIosSimulatorArm64
 
-# Instrumented tests (requires connected device/emulator; one class via
-# -Pandroid.testInstrumentationRunnerArguments.class=<fqcn>)
-./gradlew :app:connectedAndroidTest
+# :core Room-backed tests (DAO, repository, replay, controller, migrations; requires
+# connected device/emulator)
+./gradlew :core:connectedAndroidDeviceTest
+
+# :androidApp unit tests (Compose/TalkBack/ViewModel/Tink, JVM)
+./gradlew :androidApp:testDebugUnitTest
+
+# :androidApp instrumented tests (requires connected device/emulator)
+./gradlew :androidApp:connectedDebugAndroidTest
+
+# Run a single test class
+./gradlew :core:jvmTest --tests "*WorkoutPlannerTest"
+./gradlew :core:connectedAndroidDeviceTest -Pandroid.testInstrumentationRunnerArguments.class=<fqcn>
 
 # Lint
-./gradlew :app:lint
+./gradlew :androidApp:lint
 ```
 
 `JAVA_HOME` is not set on the dev machine: export
 `JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"` before any gradle call.
-Most ViewModel/controller/repository/DAO/migration tests are **instrumented** (`src/androidTest`);
-`src/test` holds the pure-domain tests and the backtest.
+Pure-domain tests, the backtest and JVM migration-helper tests live in `core/src/jvmTest`;
+Room-backed tests (DAO, repository, replay, controller, legacy migrations) live in
+`core/src/androidDeviceTest`; Compose/TalkBack/ViewModel/Tink tests live in
+`androidApp/src/androidTest`.
 
 ## Version control
 
@@ -53,22 +66,34 @@ jj-natively; do not create git branches or `git commit` onto the detached HEAD.
 
 ## Architecture
 
-Single-module Android app (`app/`), Kotlin + Jetpack Compose + Material3 (dynamic color only).
+Two modules. **`:core`** is Kotlin Multiplatform (android, jvm, iosArm64, iosSimulatorArm64) and
+holds `data/`, `domain/`, `AppContainer`, `util/` (`Decimal.format`, `nowMs`), `platform/`
+(`Logger`) and the workout controller files in `ui/workout/`; it must never depend on Compose and
+must keep compiling for iOS (`./gradlew :core:compileKotlinIosSimulatorArm64`). **`:androidApp`**
+holds everything Android: Compose UI, `StochasticStrengthApp`, platform implementations
+(`TokenVault`, `StravaNotifier`, `StravaCredentials`, `Logger`), notification/location services.
 Package `io.github.fowles.stochastic_strength`; min SDK 33, target 36. No XML layouts, no DI
-framework: `StochasticStrengthApp` owns the singletons (`database`, `workoutRepository`,
+framework: `AppContainer` builds the process singletons (`database`, `workoutRepository`,
 `derivedStateStore`, `backupManager`, `stravaExporter`, `workoutSessionBus`, `applicationScope`)
-and ViewModels reach them via `application as StochasticStrengthApp`.
+identically on every platform; `StochasticStrengthApp` wraps one and ViewModels reach it via
+`application as StochasticStrengthApp`. Shared code uses `Decimal.format` (never `String.format`),
+`nowMs()` (never `System.currentTimeMillis()`), kotlinx-datetime, kotlinx-serialization-json's
+tree API, and Ktor — never platform-only APIs.
 
 ```
-data/           Room entities, DAOs, AppDatabase + migrations, seed data (ExerciseLibrary)
-domain/         WorkoutRepository, WorkoutPlanner, circuit structure, sequencing, formatting
-domain/belief/  per-exercise estimates: fold, pooling, prescriber, debug trace
-domain/policy/  PrescriptionPolicy + PolicyFacts (set-log rules on top of the estimate)
-domain/progression/  ReplayEngine, BeliefSessionStep, chart series
-domain/derived/ DerivedStateStore (in-memory projections)   domain/history/  highlights, quips
-domain/backup/  JSON export/import                          domain/strava/   OAuth + upload
-ui/<screen>/    composables + ViewModels; ui/components/ shared (CircuitChrome, pickers, charts)
-location/  notification/   GPS → KnownLocation; workout foreground service
+core/src/commonMain/.../
+  data/           Room entities, DAOs, AppDatabase + migrations, seed data (ExerciseLibrary)
+  domain/         WorkoutRepository, WorkoutPlanner, circuit structure, sequencing, formatting
+  domain/belief/  per-exercise estimates: fold, pooling, prescriber, debug trace
+  domain/policy/  PrescriptionPolicy + PolicyFacts (set-log rules on top of the estimate)
+  domain/progression/  ReplayEngine, BeliefSessionStep, chart series
+  domain/derived/ DerivedStateStore (in-memory projections)   domain/history/  highlights, quips
+  domain/backup/  JSON export/import                          domain/strava/   OAuth + upload
+  platform/       Logger; ui/workout/  WorkoutState, WorkoutSessionController
+core/src/{androidMain,jvmMain,iosMain}/.../data/  DatabaseTransaction.<platform>.kt (see below)
+androidApp/src/main/.../
+  ui/<screen>/    composables + ViewModels; ui/components/ shared (CircuitChrome, pickers, charts)
+  location/  notification/   GPS → KnownLocation; workout foreground service
 ```
 
 **Navigation** (`AppNavigation.kt`, string routes): `home → workout → home`. The workout screen
@@ -76,14 +101,15 @@ renders its own Done summary; `summary/{sessionId}` is reached from history. Hom
 `workouts` / `workout-edit/{id}`, history, locations, exercises (→ `exercise/{id}` →
 `debug/coefficient/{id}`), about.
 
-**Compose stability**: `app/compose-stability.conf` declares Kotlin's collection interfaces
-stable, and model classes used as composable parameters (`Exercise`, `WarmupSet`,
-`PlannedExercise`, `SavedWorkoutEntry`, `RowSuggester`) carry `@Immutable`. Skippability is a
-**compile-time** property: read `app/build/compose_reports/app-composables.txt` after a build (a
-parameter with no `stable` prefix blocks skipping). Never write a runtime recomposition test.
-A later `compileDebugAndroidTestKotlin` overwrites that report with its own (empty) one, so after
-running instrumented tests regenerate it with
-`./gradlew :app:compileDebugKotlin --rerun-tasks` before reading.
+**Compose stability**: `androidApp/compose-stability.conf` declares Kotlin's collection
+interfaces stable, plus `:core` model types (which can't carry `@Immutable` — `:core` isn't
+compiled by the Compose compiler) by package (`data.model.*`, `domain.model.*`, and other
+data-only types listed individually). Skippability is a **compile-time** property: read
+`androidApp/build/compose_reports/androidApp-composables.txt` after a build (a parameter with no
+`stable` prefix blocks skipping). Never write a runtime recomposition test. A later
+`compileDebugAndroidTestKotlin` overwrites that report with its own (empty) one, so after running
+instrumented tests regenerate it with `./gradlew :androidApp:compileDebugKotlin --rerun-tasks`
+before reading.
 
 ### Workout session
 
@@ -109,14 +135,28 @@ Loading → PlanPreview → ActiveSet ⇄ Resting → Done
   state go through `launchOnce`.
 - Ending the workout sets `endTime`, shows `Done`, and runs `repository.finishSession()` (replay)
   itself; the Done button only waits for that and navigates.
-- No restore after process death: the foreground service keeps the process alive. If it dies
-  anyway, `WorkoutRepository.closeOrphanedSessions()` runs **synchronously** in
-  `StochasticStrengthApp.onCreate`, ahead of the startup replay — an open session exists only under
-  a live controller, so closing before any UI can exist is what keeps the close from racing (and
-  deleting) a session the user has just started: a session with `endTime IS NULL` and no logged
-  sets is deleted, otherwise
-  `endTime` becomes its latest set's `completedAt` (falling back to `startTime`) so the sets it did
-  log still fold into replay. It never resumes a session.
+- **End workout…** (the set ⋮ item) opens a Save/Discard dialog. Save is the old Stop: it stages a
+  rest (undo restores `ActiveSet`) and commits into `Done` like any other staged action. Discard
+  runs `deleteSession` — History's delete path — directly, no staged rest; it keeps HURT and
+  location-exclusion side effects (only the session and its sets go).
+- **Resume after process death.** The controller keeps its committed plan on disk
+  (`session_plan` / `session_plan_row`, written through one latest-wins writer in `setState`; a
+  staged rest stores its `undoTarget`) so a killed process can be reconstructed, not just closed.
+  `WorkoutRepository.closeOrphanedSessions()` still runs **synchronously** in
+  `StochasticStrengthApp.onCreate`, ahead of the startup replay (an open session exists only under
+  a live controller, so closing before any UI can exist is what keeps this from racing a session
+  the user has just started) — but now the newest open session is left open and returned instead
+  of closed when it has a stored plan and its last activity is within the 12 h resume window; every
+  other orphan closes exactly as before (plan dropped, `endTime` = latest set's `completedAt` or
+  `startTime`, empty sessions deleted). The app then opens straight into the returned session and
+  `WorkoutSessionController.resumeSession` rebuilds it: `done` per exercise is its logged-set count,
+  or `sets` for a row stored `ended`; if the last logged set's rest hasn't elapsed the controller
+  restarts `Resting` with the time left, otherwise it derives `ActiveSet` from `done` or finishes
+  the session at that last set's time (the process died mid-rest, possibly hours ago — the workout
+  ended there, not at this relaunch). Plan writes are skipped once a session is closed or gone (the
+  writer can land after `closeSession`/`deleteSession`). Auto-navigation into the resumed workout
+  is skipped when the restored back stack is already on the workout screen. A destructive backup
+  import clears the plan tables; `loadSessionPlan` returns null for a closed session.
 
 ### Plans, saved workouts, circuits
 
@@ -218,20 +258,26 @@ The guesses and compression live in the **test tree** (`CoefficientGuesses`,
 `CoefficientCompression`); `ExerciseCoefficientsTest` guards exact equality. Re-fitting means
 re-baking the table.
 
-The backtest (`app/src/test/.../backtest/`, real history in `resources/backtest/history.json`)
-replays through the same `BeliefSessionStep`. `BeliefScoreTest` pins the held-out score;
-`BeliefPolicyBacktestTest` certifies the failed-weight invariant. Fold/pooling/config changes must
-keep the gate green; **re-baselining is a human decision**.
+The backtest (`core/src/jvmTest/.../backtest/`, real history in
+`core/src/jvmTest/resources/backtest/history.json`, gitignored) replays through the same
+`BeliefSessionStep`. `BeliefScoreTest` pins the held-out score; `BeliefPolicyBacktestTest`
+certifies the failed-weight invariant. Fold/pooling/config changes must keep the gate green;
+**re-baselining is a human decision**.
 
 ### Database
 
-Room, version 21, schemas exported to `app/schemas/`. The app has real users: every version bump
+Room, version 22, schemas exported to `core/schemas/`. The app has real users: every version bump
 gets a `Migration` in `AppDatabase.Companion` plus a `MigrationNToMTest`; there is no destructive
-fallback of any kind (a failed open must crash, never reset). No foreign keys or unique
-constraints: integrity lives in `WorkoutRepository` transactions. Backup accepts
-`MIN_DB_VERSION..DB_VERSION` and defaults missing keys; additive import matches exercises and
-locations by name, and skips a session whose `startTime` already exists locally (`startTime` alone
-is the identity — an open session in an old backup is the same session as its closed local twin).
+fallback of any kind (a failed open must crash, never reset). Migrations override only
+`migrate(connection: SQLiteConnection)`; `AppDatabase.ALL_MIGRATIONS` is the one list, used by both
+the builder and the migration tests. Android keeps Room's SupportSQLite path (no bundled driver);
+JVM tests and iOS use `BundledSQLiteDriver`. The `transaction {}` helper is `expect`/`actual`:
+`withTransaction` on Android, `useWriterConnection { immediateTransaction { ... } }` on JVM/iOS. No
+foreign keys or unique constraints: integrity lives in `WorkoutRepository` transactions. Backup
+accepts `MIN_DB_VERSION..DB_VERSION` and defaults missing keys; additive import matches exercises
+and locations by name, and skips a session whose `startTime` already exists locally (`startTime`
+alone is the identity — an open session in an old backup is the same session as its closed local
+twin).
 
 `espresso-core` is pinned in the build although nothing imports it: compose ui-test's transitive
 version crashes on current API levels.
