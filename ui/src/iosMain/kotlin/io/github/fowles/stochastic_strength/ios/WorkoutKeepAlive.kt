@@ -36,7 +36,7 @@ internal fun keepAliveAction(active: Boolean, event: KeepAliveEvent): KeepAliveA
 }
 
 /** Runs [keepAliveAction] over the bus. Collect on the main thread: [health] is main-thread only. */
-class WorkoutKeepAlive(
+internal class WorkoutKeepAlive(
     private val bus: WorkoutSessionBus,
     private val health: HealthWorkoutSession,
     /** The open session's start time; the Health workout begins there, even for a resumed session. */
