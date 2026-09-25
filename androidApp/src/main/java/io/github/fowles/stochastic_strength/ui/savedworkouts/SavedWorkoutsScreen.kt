@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.fowles.stochastic_strength.domain.model.SavedWorkoutDetail
+import io.github.fowles.stochastic_strength.ui.LocalAppContainer
 import io.github.fowles.stochastic_strength.ui.components.BackTopAppBar
 import io.github.fowles.stochastic_strength.ui.components.LoadingBox
 import io.github.fowles.stochastic_strength.ui.components.workoutSubtitle
@@ -41,7 +42,10 @@ import io.github.fowles.stochastic_strength.ui.icons.AppIcons
 fun SavedWorkoutsScreen(
     onWorkoutTap: (Long) -> Unit,
     onBack: () -> Unit,
-    viewModel: SavedWorkoutsViewModel = viewModel(),
+    viewModel: SavedWorkoutsViewModel = run {
+        val repository = LocalAppContainer.current.workoutRepository
+        viewModel { SavedWorkoutsViewModel(repository) }
+    },
 ) {
     val workouts by viewModel.workouts.collectAsStateWithLifecycle()
     var deleteCandidate by remember { mutableStateOf<SavedWorkoutDetail?>(null) }

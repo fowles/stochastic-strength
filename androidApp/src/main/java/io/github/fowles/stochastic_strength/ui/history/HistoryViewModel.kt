@@ -1,9 +1,8 @@
 package io.github.fowles.stochastic_strength.ui.history
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import io.github.fowles.stochastic_strength.StochasticStrengthApp
+import io.github.fowles.stochastic_strength.AppContainer
 import io.github.fowles.stochastic_strength.data.model.WeightUnit
 import io.github.fowles.stochastic_strength.data.model.WorkoutSession
 import io.github.fowles.stochastic_strength.domain.WorkoutRepository
@@ -50,18 +49,10 @@ data class HistoryState(
 )
 
 class HistoryViewModel(
-    application: Application,
-    private val repository: WorkoutRepository,
-    private val backupManager: BackupManager,
-) : AndroidViewModel(application) {
-    constructor(application: Application) : this(
-        application,
-        (application as StochasticStrengthApp).workoutRepository,
-        application.backupManager,
-    )
-
-    private val app = application as StochasticStrengthApp
-
+    private val container: AppContainer,
+    private val repository: WorkoutRepository = container.workoutRepository,
+    private val backupManager: BackupManager = container.backupManager,
+) : ViewModel() {
     private val _state = MutableStateFlow(HistoryState())
     val state: StateFlow<HistoryState> = _state.asStateFlow()
 
@@ -74,7 +65,7 @@ class HistoryViewModel(
     private suspend fun reloadInternal(message: String? = null) {
         val zone = TimeZone.currentSystemDefault()
         val nowMs = nowMs()
-        val profile = app.database.userProfileDao().getProfile()
+        val profile = container.database.userProfileDao().getProfile()
         val weightUnit = profile?.weightUnit ?: WeightUnit.KG
         val locations = repository.getLocations().associateBy { it.id }
         val rawSessions = repository.getAllSessions()

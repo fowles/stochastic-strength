@@ -1,9 +1,8 @@
 package io.github.fowles.stochastic_strength.ui.exercises
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import io.github.fowles.stochastic_strength.StochasticStrengthApp
+import io.github.fowles.stochastic_strength.AppContainer
 import io.github.fowles.stochastic_strength.data.model.Equipment
 import io.github.fowles.stochastic_strength.data.model.Exercise
 import io.github.fowles.stochastic_strength.data.model.MuscleGroup
@@ -23,14 +22,13 @@ data class ExercisesState(
     val selectedEquipmentFilter: Equipment? = null,
 )
 
-class ExercisesViewModel(application: Application) : AndroidViewModel(application) {
-    private val app = application as StochasticStrengthApp
-    private val repository = app.workoutRepository
+class ExercisesViewModel(container: AppContainer) : ViewModel() {
+    private val repository = container.workoutRepository
 
     private val _state = MutableStateFlow(ExercisesState())
     val state: StateFlow<ExercisesState> = _state.asStateFlow()
 
-    val hurtMap: StateFlow<Map<Long, Boolean>> = app.database.exerciseHurtStateDao()
+    val hurtMap: StateFlow<Map<Long, Boolean>> = container.database.exerciseHurtStateDao()
         .observeAll()
         .map { rows -> rows.associate { it.exerciseId to it.isHurt } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())

@@ -1,6 +1,5 @@
 package io.github.fowles.stochastic_strength.ui.savedworkouts
 
-import android.app.Application
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -8,6 +7,8 @@ import androidx.lifecycle.ViewModelStore
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.fowles.stochastic_strength.AppContainer
+import io.github.fowles.stochastic_strength.StochasticStrengthApp
 import io.github.fowles.stochastic_strength.data.AppDatabase
 import io.github.fowles.stochastic_strength.data.model.Equipment
 import io.github.fowles.stochastic_strength.data.model.Exercise
@@ -38,7 +39,7 @@ import kotlin.math.ln
 class SavedWorkoutsViewModelsTest {
     private lateinit var db: AppDatabase
     private lateinit var repo: WorkoutRepository
-    private lateinit var app: Application
+    private lateinit var container: AppContainer
     private lateinit var bench: Exercise
     private val store = ViewModelStore()
     private var editorsCreated = 0
@@ -46,7 +47,7 @@ class SavedWorkoutsViewModelsTest {
     @Before
     fun setUp() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        app = context.applicationContext as Application
+        container = (context.applicationContext as StochasticStrengthApp).container
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
         repo = WorkoutRepository(db)
         val benchId = db.exerciseDao().insert(
@@ -82,12 +83,6 @@ class SavedWorkoutsViewModelsTest {
 
     private fun savedCount(): Int = runBlocking { db.savedWorkoutDao().getAll().size }
 
-    /** `viewModel()` uses AndroidViewModelFactory, which reflects on an exact (Application) constructor. */
-    @Test
-    fun savedWorkoutsViewModel_keepsTheApplicationOnlyConstructor() {
-        assertNotNull(SavedWorkoutsViewModel::class.java.getConstructor(Application::class.java))
-    }
-
     private fun newEditor() = editor(SavedWorkoutEditViewModel.NEW_WORKOUT_ID)
 
     /**
@@ -101,7 +96,7 @@ class SavedWorkoutsViewModelsTest {
         val factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                SavedWorkoutEditViewModel(app, workoutId, repo, handle) as T
+                SavedWorkoutEditViewModel(container, workoutId, repo, handle) as T
         }
         ViewModelProvider(store, factory)["editor-${editorsCreated++}", SavedWorkoutEditViewModel::class.java]
     }

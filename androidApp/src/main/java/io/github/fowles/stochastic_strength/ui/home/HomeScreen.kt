@@ -30,6 +30,7 @@ import io.github.fowles.stochastic_strength.data.model.Sex
 import io.github.fowles.stochastic_strength.data.model.StrengthLevel
 import io.github.fowles.stochastic_strength.data.model.WeightUnit
 import io.github.fowles.stochastic_strength.ui.AppPermission
+import io.github.fowles.stochastic_strength.ui.LocalAppContainer
 import io.github.fowles.stochastic_strength.ui.LocalUiPlatform
 
 @Composable
@@ -40,7 +41,10 @@ fun HomeScreen(
     onWorkouts: () -> Unit,
     onLocations: () -> Unit,
     onAbout: () -> Unit,
-    viewModel: HomeViewModel = viewModel(),
+    viewModel: HomeViewModel = run {
+        val container = LocalAppContainer.current
+        viewModel { HomeViewModel(container) }
+    },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val onStartWorkoutState = rememberUpdatedState(onStartWorkout)

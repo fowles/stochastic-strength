@@ -72,6 +72,7 @@ import io.github.fowles.stochastic_strength.data.model.WeightUnit
 import io.github.fowles.stochastic_strength.data.model.WorkoutSet
 import io.github.fowles.stochastic_strength.domain.WeightFormatter
 import io.github.fowles.stochastic_strength.ui.ExerciseSetSection
+import io.github.fowles.stochastic_strength.ui.LocalAppContainer
 import io.github.fowles.stochastic_strength.ui.YoutubeFormCard
 import io.github.fowles.stochastic_strength.ui.components.BackTopAppBar
 import io.github.fowles.stochastic_strength.ui.components.LoadingBox
@@ -92,8 +93,9 @@ fun ExerciseDetailScreen(
     onBack: () -> Unit,
     onDebugStats: () -> Unit,
 ) {
+    val container = LocalAppContainer.current
     val viewModel: ExerciseDetailViewModel =
-        viewModel(factory = ExerciseDetailViewModel.factory(exerciseId))
+        viewModel { ExerciseDetailViewModel(container, exerciseId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val exercise = state.exercise
 

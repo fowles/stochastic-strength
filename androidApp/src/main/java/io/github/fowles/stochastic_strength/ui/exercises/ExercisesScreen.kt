@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.fowles.stochastic_strength.data.model.Exercise
+import io.github.fowles.stochastic_strength.ui.LocalAppContainer
 import io.github.fowles.stochastic_strength.ui.components.BackTopAppBar
 import io.github.fowles.stochastic_strength.ui.components.ExerciseFilterChips
 import io.github.fowles.stochastic_strength.ui.components.Sparkline
@@ -37,7 +38,10 @@ import io.github.fowles.stochastic_strength.ui.components.filterExercises
 fun ExercisesScreen(
     onExerciseTap: (Long) -> Unit,
     onBack: () -> Unit,
-    viewModel: ExercisesViewModel = viewModel(),
+    viewModel: ExercisesViewModel = run {
+        val container = LocalAppContainer.current
+        viewModel { ExercisesViewModel(container) }
+    },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val hurtMap by viewModel.hurtMap.collectAsStateWithLifecycle()

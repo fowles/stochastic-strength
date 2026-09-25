@@ -36,6 +36,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.fowles.stochastic_strength.data.model.usesBarPlates
 import io.github.fowles.stochastic_strength.domain.model.SavedWorkoutNaming
 import io.github.fowles.stochastic_strength.ui.AppPermission
+import io.github.fowles.stochastic_strength.ui.LocalAppContainer
 import io.github.fowles.stochastic_strength.ui.LocalUiPlatform
 import io.github.fowles.stochastic_strength.ui.components.ExercisePickerSheet
 import io.github.fowles.stochastic_strength.ui.components.NameDialog
@@ -47,7 +48,11 @@ fun WorkoutScreen(
     onWorkoutDone: () -> Unit,
     onEditLocation: (locationId: Long) -> Unit,
     onExerciseTap: (exerciseId: Long) -> Unit,
-    viewModel: WorkoutViewModel = viewModel(),
+    viewModel: WorkoutViewModel = run {
+        val container = LocalAppContainer.current
+        val haptics = LocalUiPlatform.current.haptics
+        viewModel { WorkoutViewModel(container, haptics) }
+    },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val weightUnit by viewModel.weightUnit.collectAsStateWithLifecycle()

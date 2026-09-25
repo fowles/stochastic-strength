@@ -2,11 +2,7 @@ package io.github.fowles.stochastic_strength
 
 import android.app.Application
 import android.content.Intent
-import io.github.fowles.stochastic_strength.data.AppDatabase
 import io.github.fowles.stochastic_strength.data.buildAppDatabase
-import io.github.fowles.stochastic_strength.domain.WorkoutRepository
-import io.github.fowles.stochastic_strength.domain.backup.BackupManager
-import io.github.fowles.stochastic_strength.domain.derived.DerivedStateStore
 import io.github.fowles.stochastic_strength.domain.strava.StravaCredentials
 import io.github.fowles.stochastic_strength.domain.strava.StravaExporter
 import io.github.fowles.stochastic_strength.location.AndroidLocationProvider
@@ -14,7 +10,6 @@ import io.github.fowles.stochastic_strength.notification.WorkoutNotificationServ
 import io.github.fowles.stochastic_strength.platform.AndroidLogger
 import io.github.fowles.stochastic_strength.platform.AndroidStravaNotifier
 import io.github.fowles.stochastic_strength.platform.TinkTokenVault
-import io.github.fowles.stochastic_strength.ui.Haptics
 import io.github.fowles.stochastic_strength.ui.workout.WorkoutSessionBus
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,17 +28,11 @@ class StochasticStrengthApp : Application() {
             debugSeeder = DebugSeeder::seedIfEmpty,
         )
     }
+    // Still read by the notification service/receiver and the Strava callback activity: plain
+    // Android components with no ViewModel and no CompositionLocal to reach the container through.
     val applicationScope: CoroutineScope get() = container.applicationScope
-    val database: AppDatabase get() = container.database
     val workoutSessionBus: WorkoutSessionBus get() = container.workoutSessionBus
     val stravaExporter: StravaExporter get() = container.stravaExporter
-    val derivedStateStore: DerivedStateStore get() = container.derivedStateStore
-    val workoutRepository: WorkoutRepository get() = container.workoutRepository
-    val backupManager: BackupManager get() = container.backupManager
-
-    // Temporary: until Task 11 gives ViewModels constructor parameters, WorkoutViewModel reaches
-    // haptics through this field (set by MainActivity.onCreate from AndroidUiPlatform).
-    lateinit var haptics: Haptics
 
     override fun onCreate() {
         super.onCreate()

@@ -34,6 +34,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.fowles.stochastic_strength.data.model.WeightUnit
 import io.github.fowles.stochastic_strength.domain.WeightFormatter
 import io.github.fowles.stochastic_strength.domain.belief.PrescriptionTrace
+import io.github.fowles.stochastic_strength.ui.LocalAppContainer
 import io.github.fowles.stochastic_strength.ui.components.BackTopAppBar
 import io.github.fowles.stochastic_strength.ui.components.LoadingBox
 import io.github.fowles.stochastic_strength.ui.components.SectionHeader
@@ -47,8 +48,9 @@ import io.github.fowles.stochastic_strength.ui.debug.components.progressionColor
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExerciseCoefficientDetailScreen(exerciseId: Long, onBack: () -> Unit) {
+    val container = LocalAppContainer.current
     val viewModel: ExerciseCoefficientDetailViewModel =
-        viewModel(factory = ExerciseCoefficientDetailViewModel.factory(exerciseId))
+        viewModel { ExerciseCoefficientDetailViewModel(container, exerciseId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     Scaffold(

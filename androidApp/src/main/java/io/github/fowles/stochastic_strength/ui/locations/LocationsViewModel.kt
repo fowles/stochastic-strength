@@ -1,9 +1,8 @@
 package io.github.fowles.stochastic_strength.ui.locations
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import io.github.fowles.stochastic_strength.StochasticStrengthApp
+import io.github.fowles.stochastic_strength.AppContainer
 import io.github.fowles.stochastic_strength.data.model.KnownLocation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,9 +14,8 @@ sealed interface LocationsState {
     data class Loaded(val locations: List<KnownLocation>) : LocationsState
 }
 
-class LocationsViewModel(application: Application) : AndroidViewModel(application) {
-    private val app = application as StochasticStrengthApp
-    private val repository = app.workoutRepository
+class LocationsViewModel(container: AppContainer) : ViewModel() {
+    private val repository = container.workoutRepository
 
     private val _state = MutableStateFlow<LocationsState>(LocationsState.Loading)
     val state: StateFlow<LocationsState> = _state.asStateFlow()

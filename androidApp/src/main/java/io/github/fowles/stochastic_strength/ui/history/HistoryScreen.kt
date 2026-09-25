@@ -37,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.fowles.stochastic_strength.domain.history.HistoryRow
 import io.github.fowles.stochastic_strength.domain.history.HistoryRows
+import io.github.fowles.stochastic_strength.ui.LocalAppContainer
 import io.github.fowles.stochastic_strength.ui.components.BackTopAppBar
 import io.github.fowles.stochastic_strength.ui.components.FULL_MONTH_YEAR_FORMAT
 import io.github.fowles.stochastic_strength.ui.components.LoadingBox
@@ -56,7 +57,10 @@ import kotlinx.coroutines.launch
 fun HistoryScreen(
     onSessionTap: (Long) -> Unit,
     onBack: () -> Unit,
-    viewModel: HistoryViewModel = viewModel(),
+    viewModel: HistoryViewModel = run {
+        val container = LocalAppContainer.current
+        viewModel { HistoryViewModel(container) }
+    },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 

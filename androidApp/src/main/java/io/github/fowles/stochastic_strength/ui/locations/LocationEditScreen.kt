@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.fowles.stochastic_strength.data.model.Equipment
+import io.github.fowles.stochastic_strength.ui.LocalAppContainer
 import io.github.fowles.stochastic_strength.ui.components.BackTopAppBar
 import io.github.fowles.stochastic_strength.ui.icons.AppIcons
 
@@ -41,7 +42,10 @@ import io.github.fowles.stochastic_strength.ui.icons.AppIcons
 fun LocationEditScreen(
     locationId: Long,
     onBack: () -> Unit,
-    viewModel: LocationEditViewModel = viewModel(factory = LocationEditViewModel.factory(locationId)),
+    viewModel: LocationEditViewModel = run {
+        val container = LocalAppContainer.current
+        viewModel { LocationEditViewModel(container, locationId) }
+    },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var collapsedSections by remember { mutableStateOf(emptySet<Equipment>()) }

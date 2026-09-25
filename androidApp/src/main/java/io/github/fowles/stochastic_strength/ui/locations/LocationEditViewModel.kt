@@ -1,13 +1,8 @@
 package io.github.fowles.stochastic_strength.ui.locations
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
-import io.github.fowles.stochastic_strength.StochasticStrengthApp
+import io.github.fowles.stochastic_strength.AppContainer
 import io.github.fowles.stochastic_strength.data.model.Equipment
 import io.github.fowles.stochastic_strength.data.model.Exercise
 import io.github.fowles.stochastic_strength.data.model.KnownLocation
@@ -32,11 +27,10 @@ data class LocationEditState(
 )
 
 class LocationEditViewModel(
-    application: Application,
+    container: AppContainer,
     private val locationId: Long,
-) : AndroidViewModel(application) {
-    private val app = application as StochasticStrengthApp
-    private val repository = app.workoutRepository
+) : ViewModel() {
+    private val repository = container.workoutRepository
 
     private val _state = MutableStateFlow(LocationEditState())
     val state: StateFlow<LocationEditState> = _state.asStateFlow()
@@ -136,16 +130,5 @@ class LocationEditViewModel(
             repository.deleteLocation(locationId)
             _state.value = _state.value.copy(navigateBack = true)
         }
-    }
-
-    companion object {
-        fun factory(locationId: Long): ViewModelProvider.Factory =
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
-                    val app = extras[APPLICATION_KEY] ?: error("No application")
-                    return LocationEditViewModel(app, locationId) as T
-                }
-            }
     }
 }

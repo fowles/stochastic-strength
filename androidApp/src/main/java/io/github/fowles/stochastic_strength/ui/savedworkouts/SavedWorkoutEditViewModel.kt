@@ -1,15 +1,9 @@
 package io.github.fowles.stochastic_strength.ui.savedworkouts
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
-import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
-import io.github.fowles.stochastic_strength.StochasticStrengthApp
+import io.github.fowles.stochastic_strength.AppContainer
 import io.github.fowles.stochastic_strength.data.model.Exercise
 import io.github.fowles.stochastic_strength.data.model.WeightUnit
 import io.github.fowles.stochastic_strength.domain.CircuitEdits
@@ -42,14 +36,11 @@ data class SavedWorkoutEditState(
 )
 
 class SavedWorkoutEditViewModel(
-    application: Application,
+    private val container: AppContainer,
     workoutId: Long,
-    private val repository: WorkoutRepository,
+    private val repository: WorkoutRepository = container.workoutRepository,
     private val savedStateHandle: SavedStateHandle,
-) : AndroidViewModel(application) {
-    constructor(application: Application, workoutId: Long, savedStateHandle: SavedStateHandle) :
-        this(application, workoutId, (application as StochasticStrengthApp).workoutRepository, savedStateHandle)
-
+) : ViewModel() {
     /**
      * Null until a new workout has been written once; then the row every later save updates. It
      * is part of the snapshot: a restore that forgot it would insert a second row on the next save.
@@ -240,7 +231,7 @@ class SavedWorkoutEditViewModel(
             // was deleted underneath us), so it would take the process down.
             CoroutineScope(Dispatchers.IO).launch {
                 runCatching { performSave() }
-                    .onFailure { (getApplication<Application>() as StochasticStrengthApp).container.logger.info(TAG, "saved-workout save after clear failed: $it") }
+                    .onFailure { container.logger.info(TAG, "saved-workout save after clear failed: $it") }
             }
         }
     }
@@ -255,13 +246,5 @@ class SavedWorkoutEditViewModel(
 
         /** Route argument for the editor when there is no row yet. */
         const val NEW_WORKOUT_ID = 0L
-
-        fun factory(workoutId: Long): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
-            @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
-                val app = extras[APPLICATION_KEY] ?: error("No application")
-                return SavedWorkoutEditViewModel(app, workoutId, extras.createSavedStateHandle()) as T
-            }
-        }
     }
 }

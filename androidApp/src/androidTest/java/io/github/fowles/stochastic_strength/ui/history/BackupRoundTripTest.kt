@@ -1,9 +1,9 @@
 package io.github.fowles.stochastic_strength.ui.history
 
-import android.app.Application
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.fowles.stochastic_strength.StochasticStrengthApp
 import io.github.fowles.stochastic_strength.data.AppDatabase
 import io.github.fowles.stochastic_strength.data.model.Equipment
 import io.github.fowles.stochastic_strength.data.model.Exercise
@@ -39,11 +39,11 @@ class BackupRoundTripTest {
     @Before
     fun setUp() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val app = context.applicationContext as Application
+        val app = context.applicationContext as StochasticStrengthApp
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
         repository = WorkoutRepository(db)
         backupManager = BackupManager(db, repository)
-        viewModel = HistoryViewModel(app, repository, backupManager)
+        viewModel = HistoryViewModel(app.container, repository, backupManager)
     }
 
     @After

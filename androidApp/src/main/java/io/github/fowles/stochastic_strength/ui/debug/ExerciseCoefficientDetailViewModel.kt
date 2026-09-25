@@ -1,13 +1,8 @@
 package io.github.fowles.stochastic_strength.ui.debug
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
-import io.github.fowles.stochastic_strength.StochasticStrengthApp
+import io.github.fowles.stochastic_strength.AppContainer
 import io.github.fowles.stochastic_strength.data.model.Exercise
 import io.github.fowles.stochastic_strength.data.model.WeightUnit
 import io.github.fowles.stochastic_strength.domain.WeightFormatter
@@ -88,11 +83,10 @@ data class ExerciseCoefficientDetailState(
 )
 
 class ExerciseCoefficientDetailViewModel(
-    application: Application,
+    container: AppContainer,
     private val exerciseId: Long,
-) : AndroidViewModel(application) {
-    private val app = application as StochasticStrengthApp
-    private val repository = app.workoutRepository
+) : ViewModel() {
+    private val repository = container.workoutRepository
 
     private val _state = MutableStateFlow(ExerciseCoefficientDetailState())
     val state: StateFlow<ExerciseCoefficientDetailState> = _state.asStateFlow()
@@ -103,7 +97,7 @@ class ExerciseCoefficientDetailViewModel(
                 _state.value = ExerciseCoefficientDetailState(loading = false)
                 return@launch
             }
-            val profile = app.database.userProfileDao().getProfile()
+            val profile = container.database.userProfileDao().getProfile()
             val weightUnit = profile?.weightUnit ?: WeightUnit.KG
 
             val data = repository.getExerciseProgressionData(exerciseId)
@@ -136,16 +130,5 @@ class ExerciseCoefficientDetailViewModel(
                 chartYRange = sharedProgressionYRange(data),
             )
         }
-    }
-
-    companion object {
-        fun factory(exerciseId: Long): ViewModelProvider.Factory =
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
-                    val app = extras[APPLICATION_KEY] ?: error("No application")
-                    return ExerciseCoefficientDetailViewModel(app, exerciseId) as T
-                }
-            }
     }
 }

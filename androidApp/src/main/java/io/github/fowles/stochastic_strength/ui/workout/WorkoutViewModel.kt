@@ -1,9 +1,8 @@
 package io.github.fowles.stochastic_strength.ui.workout
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import io.github.fowles.stochastic_strength.StochasticStrengthApp
+import io.github.fowles.stochastic_strength.AppContainer
 import io.github.fowles.stochastic_strength.data.model.Exercise
 import io.github.fowles.stochastic_strength.data.model.SetFeedback
 import io.github.fowles.stochastic_strength.data.model.WeightUnit
@@ -11,6 +10,7 @@ import io.github.fowles.stochastic_strength.domain.RepRangePicker
 import io.github.fowles.stochastic_strength.domain.WorkoutGenerator
 import io.github.fowles.stochastic_strength.domain.model.PlannedExercise
 import io.github.fowles.stochastic_strength.domain.model.SavedWorkoutDetail
+import io.github.fowles.stochastic_strength.ui.Haptics
 import io.github.fowles.stochastic_strength.ui.WorkoutSummaryData
 import io.github.fowles.stochastic_strength.ui.loadWorkoutSummary
 import io.github.fowles.stochastic_strength.ui.strava.StravaExportController
@@ -27,13 +27,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.random.Random
 
-class WorkoutViewModel(application: Application) : AndroidViewModel(application) {
-    private val app = application as StochasticStrengthApp
-
+class WorkoutViewModel(
+    private val container: AppContainer,
+    private val haptics: Haptics,
+) : ViewModel() {
     private val controller = WorkoutSessionController(
-        database = app.database,
-        repository = app.workoutRepository,
-        bus = app.workoutSessionBus,
+        database = container.database,
+        repository = container.workoutRepository,
+        bus = container.workoutSessionBus,
         scope = viewModelScope,
         onVibrate = ::vibrate,
     )
@@ -51,16 +52,16 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
     val doneHighlight: StateFlow<String?> = _doneHighlight.asStateFlow()
 
     /** Null until the first emission arrives, so the UI can tell "unknown" from "empty". */
-    val savedWorkouts: StateFlow<List<SavedWorkoutDetail>?> = app.workoutRepository.observeSavedWorkouts()
+    val savedWorkouts: StateFlow<List<SavedWorkoutDetail>?> = container.workoutRepository.observeSavedWorkouts()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    val allExercises: StateFlow<List<Exercise>> = app.workoutRepository.observeAllExercises()
+    val allExercises: StateFlow<List<Exercise>> = container.workoutRepository.observeAllExercises()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
 
-    private val stravaController = StravaExportController(app.stravaExporter, app.database, app.applicationScope, app.container.logger)
+    private val stravaController = StravaExportController(container.stravaExporter, container.database, container.applicationScope, container.logger)
     val stravaState: StateFlow<StravaExportState> = stravaController.state
 
     private var preferredExerciseCount: Int = WorkoutGenerator.DEFAULT_EXERCISE_COUNT
@@ -69,16 +70,16 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
 
     init {
         viewModelScope.launch {
-            val profile = app.database.userProfileDao().getProfile()
+            val profile = container.database.userProfileDao().getProfile()
             _weightUnit.value = profile?.weightUnit ?: WeightUnit.KG
             preferredExerciseCount = profile?.preferredExerciseCount ?: WorkoutGenerator.DEFAULT_EXERCISE_COUNT
             preferredRepMin = profile?.preferredRepMin ?: DEFAULT_REP_MIN
             preferredRepMax = profile?.preferredRepMax ?: DEFAULT_REP_MAX
             // A workout the last process was killed in: pick it up where it stopped instead of planning anew.
-            app.container.takeResumableSessionId()?.let { id ->
+            container.takeResumableSessionId()?.let { id ->
                 if (controller.resumeSession(id, _weightUnit.value)) return@launch
             }
-            val resolved = app.container.locationResolver.resolve()
+            val resolved = container.locationResolver.resolve()
             val routine = controller.initializeSession(
                 locationId = resolved.locationId,
                 locationName = resolved.locationName,
@@ -94,12 +95,12 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
             // must never hold up the workout: fill the name in later.
             resolved.pendingGeocode?.let { pending ->
                 launch {
-                    app.container.locationResolver.nameFromGeocode(pending)?.let { controller.updateLocationName(it) }
+                    container.locationResolver.nameFromGeocode(pending)?.let { controller.updateLocationName(it) }
                 }
             }
         }
         viewModelScope.launch {
-            app.workoutSessionBus.commandFlow.collect { command ->
+            container.workoutSessionBus.commandFlow.collect { command ->
                 when (command) {
                     is WorkoutCommand.RecordFeedback -> controller.recordFeedback(command.feedback)
                     WorkoutCommand.SkipRest -> controller.skipRest()
@@ -112,9 +113,9 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
             controller.state.collect { s ->
                 when {
                     s is WorkoutState.Done && _doneSummary.value == null -> {
-                        _doneSummary.value = loadWorkoutSummary(app.database, s.sessionId)
+                        _doneSummary.value = loadWorkoutSummary(container.database, s.sessionId)
                         _doneHighlight.value = withContext(Dispatchers.Default) {
-                            app.workoutRepository.buildSessionHighlight(
+                            container.workoutRepository.buildSessionHighlight(
                                 sessionId = s.sessionId,
                                 weightUnit = _weightUnit.value,
                                 nowMs = nowMs(),
@@ -136,8 +137,8 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
         if (targetCount != preferredExerciseCount) {
             preferredExerciseCount = targetCount
             viewModelScope.launch {
-                val profile = app.database.userProfileDao().getProfile() ?: return@launch
-                app.database.userProfileDao().insert(profile.copy(preferredExerciseCount = targetCount))
+                val profile = container.database.userProfileDao().getProfile() ?: return@launch
+                container.database.userProfileDao().insert(profile.copy(preferredExerciseCount = targetCount))
             }
         }
     }
@@ -148,8 +149,8 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
             preferredRepMin = repMin
             preferredRepMax = repMax
             viewModelScope.launch {
-                val profile = app.database.userProfileDao().getProfile() ?: return@launch
-                app.database.userProfileDao().insert(
+                val profile = container.database.userProfileDao().getProfile() ?: return@launch
+                container.database.userProfileDao().insert(
                     profile.copy(preferredRepMin = repMin, preferredRepMax = repMax)
                 )
             }
@@ -212,7 +213,7 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
     fun onStravaMessageShown() = stravaController.onMessageShown()
 
     private fun vibrate() {
-        app.haptics.restOver()
+        haptics.restOver()
     }
 
     companion object {

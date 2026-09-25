@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.fowles.stochastic_strength.data.model.Equipment
 import io.github.fowles.stochastic_strength.data.model.WeightUnit
@@ -48,6 +49,7 @@ import io.github.fowles.stochastic_strength.domain.WeightFormatter.formatQuantit
 import io.github.fowles.stochastic_strength.domain.model.PlannedExercise.Companion.PINNED_REPS
 import io.github.fowles.stochastic_strength.domain.model.SavedWorkoutEntry
 import io.github.fowles.stochastic_strength.domain.model.SavedWorkoutNaming
+import io.github.fowles.stochastic_strength.ui.LocalAppContainer
 import io.github.fowles.stochastic_strength.ui.components.BackTopAppBar
 import io.github.fowles.stochastic_strength.ui.components.CircuitBlockList
 import io.github.fowles.stochastic_strength.ui.components.ExercisePickerSheet
@@ -65,7 +67,10 @@ import io.github.fowles.stochastic_strength.ui.icons.AppIcons
 fun SavedWorkoutEditScreen(
     workoutId: Long,
     onBack: () -> Unit,
-    viewModel: SavedWorkoutEditViewModel = viewModel(factory = SavedWorkoutEditViewModel.factory(workoutId)),
+    viewModel: SavedWorkoutEditViewModel = run {
+        val container = LocalAppContainer.current
+        viewModel { SavedWorkoutEditViewModel(container, workoutId, savedStateHandle = createSavedStateHandle()) }
+    },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val allExercises by viewModel.allExercises.collectAsStateWithLifecycle()

@@ -1,13 +1,8 @@
 package io.github.fowles.stochastic_strength.ui.exercises
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
-import io.github.fowles.stochastic_strength.StochasticStrengthApp
+import io.github.fowles.stochastic_strength.AppContainer
 import io.github.fowles.stochastic_strength.data.model.Equipment
 import io.github.fowles.stochastic_strength.data.model.Exercise
 import io.github.fowles.stochastic_strength.data.model.ExerciseHurtState
@@ -44,21 +39,20 @@ data class ExerciseDetailState(
 )
 
 class ExerciseDetailViewModel(
-    application: Application,
+    private val container: AppContainer,
     private val exerciseId: Long,
-) : AndroidViewModel(application) {
-    private val app = application as StochasticStrengthApp
-    private val repository = app.workoutRepository
+) : ViewModel() {
+    private val repository = container.workoutRepository
 
     private val _state = MutableStateFlow(ExerciseDetailState())
     val state: StateFlow<ExerciseDetailState> = _state.asStateFlow()
 
     init {
         viewModelScope.launch {
-            val profile = app.database.userProfileDao().getProfile()
+            val profile = container.database.userProfileDao().getProfile()
             val weightUnit = profile?.weightUnit ?: WeightUnit.KG
             val exercise = repository.getExerciseById(exerciseId) ?: return@launch
-            val isHurt = app.database.exerciseHurtStateDao().get(exerciseId)?.isHurt ?: false
+            val isHurt = container.database.exerciseHurtStateDao().get(exerciseId)?.isHurt ?: false
             _state.value = ExerciseDetailState(exercise = exercise, isHurt = isHurt, weightUnit = weightUnit)
             loadChartData(exercise)
         }
@@ -133,7 +127,7 @@ class ExerciseDetailViewModel(
         val exercise = _state.value.exercise ?: return
         viewModelScope.launch {
             val newIsHurt = !_state.value.isHurt
-            app.database.exerciseHurtStateDao().upsert(
+            container.database.exerciseHurtStateDao().upsert(
                 ExerciseHurtState(
                     exerciseId = exercise.id,
                     isHurt = newIsHurt,
@@ -142,16 +136,5 @@ class ExerciseDetailViewModel(
             )
             _state.value = _state.value.copy(isHurt = newIsHurt)
         }
-    }
-
-    companion object {
-        fun factory(exerciseId: Long): ViewModelProvider.Factory =
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
-                    val app = extras[APPLICATION_KEY] ?: error("No application")
-                    return ExerciseDetailViewModel(app, exerciseId) as T
-                }
-            }
     }
 }

@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.fowles.stochastic_strength.ui.LocalAppContainer
 import io.github.fowles.stochastic_strength.ui.components.BackTopAppBar
 import io.github.fowles.stochastic_strength.ui.components.LoadingBox
 
@@ -28,7 +29,10 @@ import io.github.fowles.stochastic_strength.ui.components.LoadingBox
 fun LocationsScreen(
     onLocationTap: (Long) -> Unit,
     onBack: () -> Unit,
-    viewModel: LocationsViewModel = viewModel(),
+    viewModel: LocationsViewModel = run {
+        val container = LocalAppContainer.current
+        viewModel { LocationsViewModel(container) }
+    },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
