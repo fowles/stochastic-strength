@@ -202,3 +202,31 @@ changes.
 Any Swift or Xcode project, rendering on iOS, iOS implementations of `UiPlatform`/`LocationProvider`,
 HealthKit, Live Activity, iOS OAuth, library upgrades beyond those listed (Vico 3.3.x, reorderable),
 Navigation 3, and distribution.
+
+## 6. Amendments found while planning (2026-09-24)
+
+These supersede the sections above where they conflict.
+
+1. **The UI still uses JVM-only APIs**, which the spec missed: `java.time` / `SimpleDateFormat` /
+   `DateTimeFormatter` (history calendar and months, exercise charts, `formatDateTime`, debug
+   chart), `"%…".format` (location placeholder, `CrossTuningBars`, history durations) and
+   `System.currentTimeMillis()` / `System.nanoTime()`. They get the sub-project 1 treatment in place
+   before the move: kotlinx-datetime, `Decimal.format`, `nowMs()`, `Random.Default`. Month and
+   weekday names become English (`MonthNames.ENGLISH_*`, a fixed narrow weekday list), where they
+   used to follow the device locale. That's consistent with the English-only decision from sub-project 1.
+2. **`LocationProvider` belongs to `AppContainer`, not `UiPlatform`.** Its only consumer is the
+   `:core` `LocationResolver`, which the container builds (`container.locationResolver`). `UiPlatform`
+   keeps `haptics`, `permissions` and `dynamicColorScheme`.
+3. **The debug seeder goes through the container.** `HomeViewModel` calls `DebugSeeder` after
+   profile setup, and startup calls it too. `AppContainer` takes a
+   `debugSeeder: suspend (AppDatabase, WorkoutRepository) -> Unit` (default no-op); `start()` runs
+   it, and `HomeViewModel` calls `container.seedDebugData()`. The build-variant `DebugSeeder` objects
+   stay in `:androidApp`.
+4. **Test inventory corrected.** `PlanPreviewContentTest`, `ExerciseProgressionChartTest` and
+   `ExerciseCoefficientDetailViewModelTest` are pure JVM tests today, so they go to `commonTest`. The
+   Compose UI tests are `CircuitBlockListCustomActionsTest`, `EntryRowCustomActionsTest`,
+   `ExercisePreviewRowCustomActionsTest`, `EndWorkoutDialogTest` and `ResumedActionTest`. The
+   Room-backed ViewModel tests are `SavedWorkoutsViewModelsTest` and `HistoryDeleteTest`.
+5. **The `org.jetbrains.compose` Gradle plugin is not applied yet.** `:ui` uses explicit
+   `org.jetbrains.compose.*` coordinates plus the Kotlin compose-compiler plugin. The JetBrains
+   plugin's extras (resources, iOS framework packaging) are sub-project 3's concern.
