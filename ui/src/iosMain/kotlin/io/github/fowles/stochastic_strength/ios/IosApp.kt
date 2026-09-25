@@ -10,6 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import platform.UIKit.UIViewController
+import platform.UserNotifications.UNUserNotificationCenter
 
 /**
  * The iOS app's Kotlin side; Swift calls it as `IosApp.shared`. [start] is the iOS twin of
@@ -20,6 +21,9 @@ object IosApp {
     @Volatile
     private var container: AppContainer? = null
     private var health: HealthWorkoutSession? = null
+
+    // UNUserNotificationCenter holds its delegate weakly; this reference keeps it alive.
+    private val foregroundPolicy = ForegroundNotificationPolicy()
 
     /**
      * Nothing inside the `runBlocking` below may switch to `Dispatchers.Main`: the calling thread
@@ -43,11 +47,15 @@ object IosApp {
         runBlocking { c.start() }
         c.launchDerivedStateBackfill()
         container = c
+        // Before launch finishes, so a notification tap that launched the app still reaches it.
+        UNUserNotificationCenter.currentNotificationCenter().delegate = foregroundPolicy
+        val restAlarm = UserNotificationsRestAlarm(logger)
         val h = HealthKitWorkout(logger).also { health = it }
         val bus = c.workoutSessionBus
         // Platform surfaces follow the bus on the main thread — outside runBlocking (see kdoc).
         c.applicationScope.launch(Dispatchers.Main) {
             launch { WorkoutKeepAlive(bus, h) { c.openSessionStartMs() }.run() }
+            launch { RestAlarmCollector(bus, restAlarm).run() }
         }
     }
 
