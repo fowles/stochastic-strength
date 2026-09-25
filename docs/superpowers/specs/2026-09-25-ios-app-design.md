@@ -306,3 +306,74 @@ moving the workout controller into the container.
     `SecItemCopyMatching` / `SecItemDelete` succeed in the signed-to-run-locally Simulator app
     (unlike the unsigned K/N test executable, amendment 6 Task 4), so the real Keychain path is
     exercised at least once outside of 3c's OAuth flow.
+11. **3b spike: Q1 — entitlements, HealthKit sheet, time-sensitive, App Group: YES.** Throwaway
+    spike, iPhone 17 / iOS 26.5 Simulator, 2026-09-25, bundle id `…stochastic-strength.spike`. The
+    unsigned (`CODE_SIGN_IDENTITY = "-"`) build embeds all four entitlements (HealthKit,
+    HealthKit access `[]`, time-sensitive, App Group) in the binary's `__TEXT,__entitlements`
+    section — `codesign -d --entitlements -` prints an empty dict for "-" signing, so check the
+    section (`xcrun segedit … -extract __TEXT __entitlements`), not codesign. The Health access sheet
+    appeared ("Workouts" write toggle) and the log read `Q1 HealthKit auth ok=true error=null`; a
+    time-sensitive request fired 10 s later on the lock screen as a banner labeled "TIME SENSITIVE";
+    `containerURLForSecurityApplicationGroupIdentifier` returned a non-null container URL.
+    **Finding:** HealthKit validates the purpose strings at request time and throws an uncaught
+    `NSInvalidArgumentException` (*The string "Spike." is an invalid value for
+    NSHealthUpdateUsageDescription*) — the app crashes. The plan's real strings (Task 3) are full
+    sentences and pass this check; never ship a placeholder. Fallback "Q1 no" does **not** apply.
+    **App Group:** not added (unchanged rule) — the spike shows it would work if Task 7 needs one.
+12. **3b spike: Q2 — background-mode key: `UIBackgroundModes: [workout-processing]`.** With the key,
+    a running session kept the app alive while locked. With the key **removed** (rebuilt, verified
+    absent from `Info.plist`), the session still started, reached running, and ticks continued
+    across a 30 s lock; healthd logged the process as `BackgroundRunning: suspended 0 -> 0` and
+    "Showing Background activity pill", and nothing warned about a missing mode. So the Simulator
+    does **not** enforce the key; whether a device does is a sub-project 4 check. Task 3 keeps
+    `UIBackgroundModes: [workout-processing]` (the documented key; harmless if unneeded).
+13. **3b spike: Q3 — `.traditionalStrengthTraining` starts on iPhone: YES.** `HKWorkoutSession(
+    healthStore, configuration, error)` returned a session with no error; `beginCollection`
+    completed `ok=true` with the session still `state=1` (NotStarted) at that moment, and it read
+    `state=2` (Running) by the next 1 s tick. Save produced `HKWorkout (50)` (50 = traditional
+    strength training), and Health → Workouts → Show All Data showed one workout: Workout Type
+    "Traditional Strength Training", 1m 28.45s, Source "Stochastic Strength", Indoor Workout "Yes".
+    The `.functionalStrengthTraining` fallback was not needed; Task 3 keeps the traditional type and
+    Task 9 checks for "Traditional Strength Training". (That spike workout, 2:29:30–2:30:58 PM on
+    2026-09-25, may remain in the Simulator's Health store after the spike was uninstalled — Task 9
+    must not count it.)
+14. **3b spike: Q4 — `HKLiveWorkoutBuilder.discardWorkout()`: exists and works: YES.** Start, 10 s
+    running, then `discardWorkout()` + `session.end()`: no error, and Health still listed only the
+    one saved workout. A recovered session (Q5) discarded the same way. Fallback "Q4 no" does not
+    apply; Task 3's `discard()` stands as written.
+15. **3b spike: Q5 — crash-recovery entry point: `HKHealthStore.recoverActiveWorkoutSessionWithCompletion`.**
+    In Kotlin/Native it is an **extension function** (`platform.HealthKit.recoverActiveWorkoutSessionWithCompletion`,
+    completion `(HKWorkoutSession?, NSError?) -> Unit`) that must be imported explicitly — without
+    the import the call is "Unresolved reference". Start, then `simctl terminate`: the system did
+    **not** relaunch the app on its own (runningboard reported the termination; no launch in the
+    ~29 s before the manual relaunch). On the manual relaunch, the call at launch returned
+    `<HKWorkoutSession … running [Primary]> state=2 error=null`, and its `associatedWorkoutBuilder()`
+    discarded cleanly. With nothing to recover it returns `session=null error=null`. Task 8 calls
+    this entry point; the "none found" degrade is not needed.
+16. **3b spike: Q6 — iOS 26 HealthKit symbols in Kotlin/Native (2.4.20): YES, all present**, with
+    three spelling differences from the plan's code that fail to compile as written:
+    - NSUInteger/NSInteger enums are **top-level constants**, not nested members:
+      `import platform.HealthKit.HKWorkoutActivityTypeTraditionalStrengthTraining` (`ULong`) and
+      `import platform.HealthKit.HKWorkoutSessionLocationTypeIndoor` (`Long`); likewise
+      `HKWorkoutSessionStateRunning` etc. (NotStarted 1, Running 2, Ended 3). Task 3's
+      `HKWorkoutActivityType.HKWorkoutActivityTypeTraditionalStrengthTraining` /
+      `HKWorkoutSessionLocationType.HKWorkoutSessionLocationTypeIndoor` are unresolved.
+    - `recoverActiveWorkoutSessionWithCompletion` needs its own import (item 15).
+    - `UNMutableNotificationContent` properties can't be assigned (`title = …` → "'val' cannot be
+      reassigned"); use `setTitle(…)`, `setBody(…)`, `setSound(…)`,
+      `setInterruptionLevel(UNNotificationInterruptionLevel.UNNotificationInterruptionLevelTimeSensitive)`
+      (that one *is* a Kotlin enum). Task 5's `UserNotificationsRestAlarm` must use the setters.
+    Present as the plan expects: `HKWorkoutSession(healthStore =, configuration =, error =)`
+    constructor, `associatedWorkoutBuilder()`, `discardWorkout()`, `beginCollectionWithStartDate`,
+    `endCollectionWithEndDate`, `finishWorkoutWithCompletion`, `requestAuthorizationToShareTypes(
+    Set<*>?, readTypes = Set<*>?, completion)`. Fallback "Q6 no" does not apply. (Had it applied,
+    the plan's finer version — only `HealthKitWorkout` behind `SwiftBridge` — would have been
+    adopted over §3's "`WorkoutKeepAlive` behind `SwiftBridge`".)
+17. **3b spike: Q7 — `delay(1000)` countdown keeps ticking while locked with a session running: YES.**
+    A `delay(1000)` loop on `Dispatchers.Main` logged one tick per ~1001 ms of wall clock through a
+    60 s lock (ticks 49…111, `wall=` deltas 1000–1002 ms, no gap) while a workout session ran.
+    Control: with **no** session, the same loop froze on lock (a 25 s gap, tick 23 → 24). So the
+    in-app rest timer stays honest while locked *because* the HealthKit session keeps the process
+    running — it depends on `WorkoutKeepAlive` having begun the session. The frozen-timer knock-ons
+    (late second `rest-over`, Live Activity end-date jump) do not arise; no `:core` wall-clock
+    change and no CLAUDE_TODO entry are needed. Task 9 Step 1.2 expects the timer to keep running.
