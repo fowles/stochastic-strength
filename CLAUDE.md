@@ -144,8 +144,9 @@ Loading → PlanPreview → ActiveSet ⇄ Resting → Done
   staged rest stores its `undoTarget`) so a killed process can be reconstructed, not just closed.
   `WorkoutRepository.closeOrphanedSessions()` still runs **synchronously** in
   `StochasticStrengthApp.onCreate`, ahead of the startup replay (an open session exists only under
-  a live controller, so closing before any UI can exist is what keeps this from racing a session
-  the user has just started) — but now the newest open session is left open and returned instead
+  a live controller, or is the one session startup chose to resume, so closing before any UI can
+  exist is what keeps this from racing a session the user has just started) — but now the newest
+  open session is left open and returned instead
   of closed when it has a stored plan and its last activity is within the 12 h resume window; every
   other orphan closes exactly as before (plan dropped, `endTime` = latest set's `completedAt` or
   `startTime`, empty sessions deleted). The app then opens straight into the returned session and

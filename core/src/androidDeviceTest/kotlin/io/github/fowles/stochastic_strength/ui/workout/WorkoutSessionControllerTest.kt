@@ -2170,4 +2170,44 @@ class WorkoutSessionControllerTest {
         assertFalse(c.resumeSession(sessionId = 424242L, weightUnit = WeightUnit.KG))
         assertEquals(WorkoutState.Loading, c.state.value)
     }
+
+    @Test
+    fun startup_resumesTheOpenSession_endToEnd() = runBlocking {
+        val (f, sessionId) = startedFixture(count = 2)
+        val id = performSet(f.controller)
+        awaitSavedPlan(f.repo, sessionId)
+
+        // Exactly what StochasticStrengthApp.onCreate runs, synchronously, ahead of any UI.
+        val resumed = f.repo.closeOrphanedSessions()
+        assertEquals(sessionId, resumed)
+        assertNull(f.db.workoutSessionDao().getById(sessionId)!!.endTime)
+
+        val c = relaunch(f, sessionId)
+        val rest = c.state.value as WorkoutState.Resting
+        assertNull(rest.staged)
+        assertEquals(1, rest.done[id])
+    }
+
+    @Test
+    fun resume_afterASwapWithLoggedSets_skipsTheOriginal() = runBlocking {
+        val f = previewFixture(count = 2, extraExercises = spareExercise())
+        f.controller.startFirstExercise()
+        val sessionId = awaitActive(f.controller).sessionId
+
+        performSet(f.controller)
+        f.controller.skipRest()                                   // commit the logged set's rest
+        val beforeSwap = awaitActive(f.controller)
+        val beforeSwapId = beforeSwap.plannedExercise.exercise.id
+
+        f.controller.swapCurrentExercise(ExerciseRemovalReason.SKIP_TODAY)
+        f.controller.skipRest()                                   // commit the staged swap
+        val afterSwap = awaitActive(f.controller) { it.plannedExercise.exercise.id != beforeSwapId }
+        awaitSavedPlan(f.repo, sessionId) { saved -> saved.rows.first { it.exerciseId == beforeSwapId }.ended }
+
+        // The process died and the user came back ten minutes later.
+        f.db.openHelper.writableDatabase.execSQL("UPDATE workout_sets SET completedAt = completedAt - 600000")
+        val c = relaunch(f, sessionId)
+        val resumed = c.state.value as WorkoutState.ActiveSet
+        assertEquals(afterSwap.plannedExercise.exercise.id, resumed.plannedExercise.exercise.id)
+    }
 }

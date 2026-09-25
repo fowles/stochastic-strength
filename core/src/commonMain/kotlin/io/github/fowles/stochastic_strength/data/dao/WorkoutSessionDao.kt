@@ -13,7 +13,7 @@ interface WorkoutSessionDao {
     @Query("SELECT * FROM workout_sessions WHERE id = :id")
     suspend fun getById(id: Long): WorkoutSession?
 
-    /** Sessions never closed — abandoned by process death (no live controller survives a fresh process). */
+    /** Sessions never closed — abandoned by process death, or the one session startup chose to resume. */
     @Query("SELECT * FROM workout_sessions WHERE endTime IS NULL")
     suspend fun getOpenSessions(): List<WorkoutSession>
 
