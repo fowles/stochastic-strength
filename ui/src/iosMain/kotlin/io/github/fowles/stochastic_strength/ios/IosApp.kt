@@ -28,10 +28,9 @@ object IosApp {
     /**
      * Nothing inside the `runBlocking` below may switch to `Dispatchers.Main`: the calling thread
      * *is* the main thread at launch, so hopping onto it from inside a blocking coroutine
-     * deadlocks (and trips the launch watchdog on device). 3b's reconcile reads the resumable
-     * session id synchronously right after `c.start()` returns (still fine, no dispatch involved)
-     * and does its own main-thread platform work *outside* this blocking section — launched
-     * separately on `applicationScope` with `Dispatchers.Main`.
+     * deadlocks (and trips the launch watchdog on device). The startup reconcile reads the
+     * resumable session id synchronously right after `c.start()` returns and does its main-thread
+     * platform work outside this blocking section, on `applicationScope` with `Dispatchers.Main`.
      */
     fun start(bridge: SwiftBridge) {
         check(container == null) { "IosApp.start ran twice" }
@@ -45,6 +44,8 @@ object IosApp {
             locationProvider = IosLocationProvider(),
         )
         runBlocking { c.start() }
+        // Read synchronously, right after start() and before the UI can take it: no dispatch.
+        val resumable = c.hasResumableSession
         c.launchDerivedStateBackfill()
         container = c
         // Before launch finishes, so a notification tap that launched the app still reaches it.
@@ -53,7 +54,9 @@ object IosApp {
         val h = HealthKitWorkout(logger).also { health = it }
         val bus = c.workoutSessionBus
         // Platform surfaces follow the bus on the main thread — outside runBlocking (see kdoc).
+        // Leftovers are reconciled first, so no collector acts on a dead process's state.
         c.applicationScope.launch(Dispatchers.Main) {
+            reconcileLeftovers(resumable, h, bridge.liveActivities, restAlarm, logger)
             launch { WorkoutKeepAlive(bus, h) { c.openSessionStartMs() }.run() }
             launch { RestAlarmCollector(bus, restAlarm).run() }
             launch { LiveActivityCollector(bus, bridge.liveActivities).run() }
