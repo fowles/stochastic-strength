@@ -13,9 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -47,6 +44,7 @@ import io.github.fowles.stochastic_strength.ui.components.BackTopAppBar
 import io.github.fowles.stochastic_strength.ui.components.FULL_MONTH_YEAR_FORMAT
 import io.github.fowles.stochastic_strength.ui.components.LoadingBox
 import io.github.fowles.stochastic_strength.ui.components.formatDateTime
+import io.github.fowles.stochastic_strength.ui.icons.AppIcons
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.format
@@ -131,7 +129,7 @@ fun HistoryScreenContent(
                 onBack = onBack,
                 actions = {
                     IconButton(onClick = { menuExpanded = true }) {
-                        Icon(Icons.Default.MoreVert, contentDescription = "More")
+                        Icon(AppIcons.MoreVert, contentDescription = "More")
                     }
                     DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                         DropdownMenuItem(
@@ -325,7 +323,7 @@ private fun SessionRow(item: SessionListItem, onClick: () -> Unit, onDelete: () 
         }
         IconButton(onClick = onDelete) {
             Icon(
-                Icons.Default.Delete,
+                AppIcons.Delete,
                 contentDescription = "Delete session",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )

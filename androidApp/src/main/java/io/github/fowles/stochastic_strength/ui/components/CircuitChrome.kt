@@ -23,12 +23,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.DragIndicator
-import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.LinkOff
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -65,6 +59,7 @@ import io.github.fowles.stochastic_strength.data.model.CircuitRow
 import io.github.fowles.stochastic_strength.domain.Block
 import io.github.fowles.stochastic_strength.domain.CircuitStructure
 import io.github.fowles.stochastic_strength.domain.WeightFormatter
+import io.github.fowles.stochastic_strength.ui.icons.AppIcons
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import kotlin.math.roundToInt
@@ -186,7 +181,7 @@ fun ExerciseRowScaffold(
             CircuitRailGutter(place)
             if (isBlockHead) {
                 Icon(
-                    Icons.Filled.DragIndicator,
+                    AppIcons.DragIndicator,
                     contentDescription = "Drag to reorder",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = dragHandleModifier.padding(start = 4.dp, end = 8.dp).size(24.dp),
@@ -305,7 +300,7 @@ fun LinkNodeHost(
                 ) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                         Icon(
-                            if (linkedAbove) Icons.Filled.Link else Icons.Filled.LinkOff,
+                            if (linkedAbove) AppIcons.Link else AppIcons.LinkOff,
                             contentDescription = null,
                             tint = if (linkedAbove) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(14.dp),
@@ -466,7 +461,7 @@ fun ValueStepper(
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
         IconButton(onClick = onDecrement, enabled = canDecrement, modifier = Modifier.size(32.dp)) {
-            Icon(Icons.Filled.Remove, contentDescription = fewerDescription, modifier = Modifier.size(16.dp))
+            Icon(AppIcons.Remove, contentDescription = fewerDescription, modifier = Modifier.size(16.dp))
         }
         Text(
             text,
@@ -478,7 +473,7 @@ fun ValueStepper(
             ),
         )
         IconButton(onClick = onIncrement, enabled = canIncrement, modifier = Modifier.size(32.dp)) {
-            Icon(Icons.Filled.Add, contentDescription = moreDescription, modifier = Modifier.size(16.dp))
+            Icon(AppIcons.Add, contentDescription = moreDescription, modifier = Modifier.size(16.dp))
         }
         unit?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }

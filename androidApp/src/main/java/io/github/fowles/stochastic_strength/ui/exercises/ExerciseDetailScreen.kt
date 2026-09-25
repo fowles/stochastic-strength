@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -82,6 +80,7 @@ import io.github.fowles.stochastic_strength.ui.components.WEEKDAY_MONTH_DAY_FORM
 import io.github.fowles.stochastic_strength.ui.components.fixedChartRangeProvider
 import io.github.fowles.stochastic_strength.ui.components.paddedChartRangeProvider
 import io.github.fowles.stochastic_strength.ui.debug.components.formatLineMarkerLabel
+import io.github.fowles.stochastic_strength.ui.icons.AppIcons
 import io.github.fowles.stochastic_strength.ui.toSummarySet
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.format
@@ -106,7 +105,7 @@ fun ExerciseDetailScreen(
                 actions = {
                     var menuExpanded by remember { mutableStateOf(false) }
                     IconButton(onClick = { menuExpanded = true }) {
-                        Icon(Icons.Filled.MoreVert, contentDescription = "More options")
+                        Icon(AppIcons.MoreVert, contentDescription = "More options")
                     }
                     DropdownMenu(
                         expanded = menuExpanded,

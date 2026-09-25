@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.DropdownMenu
@@ -38,6 +36,7 @@ import io.github.fowles.stochastic_strength.domain.model.SavedWorkoutNaming
 import io.github.fowles.stochastic_strength.ui.WorkoutSummaryContent
 import io.github.fowles.stochastic_strength.ui.components.NameDialog
 import io.github.fowles.stochastic_strength.ui.components.formatWeekdayDateTime
+import io.github.fowles.stochastic_strength.ui.icons.AppIcons
 import io.github.fowles.stochastic_strength.ui.strava.StravaExportButton
 import io.github.fowles.stochastic_strength.ui.strava.StravaExportState
 
@@ -97,7 +96,7 @@ fun SummaryScreen(
                 actions = {
                     Box {
                         IconButton(onClick = { menuExpanded = true }) {
-                            Icon(Icons.Default.MoreVert, contentDescription = "More options")
+                            Icon(AppIcons.MoreVert, contentDescription = "More options")
                         }
                         DropdownMenu(
                             expanded = menuExpanded,

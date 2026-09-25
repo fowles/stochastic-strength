@@ -10,9 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -37,6 +34,7 @@ import io.github.fowles.stochastic_strength.domain.model.SavedWorkoutDetail
 import io.github.fowles.stochastic_strength.ui.components.BackTopAppBar
 import io.github.fowles.stochastic_strength.ui.components.LoadingBox
 import io.github.fowles.stochastic_strength.ui.components.workoutSubtitle
+import io.github.fowles.stochastic_strength.ui.icons.AppIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,7 +67,7 @@ fun SavedWorkoutsScreen(
         topBar = { BackTopAppBar(title = "Workouts", onBack = onBack) },
         floatingActionButton = {
             FloatingActionButton(onClick = { onWorkoutTap(SavedWorkoutEditViewModel.NEW_WORKOUT_ID) }) {
-                Icon(Icons.Default.Add, contentDescription = "New workout")
+                Icon(AppIcons.Add, contentDescription = "New workout")
             }
         },
     ) { paddingValues ->
@@ -107,7 +105,7 @@ fun SavedWorkoutsScreen(
                                 )
                             }
                             IconButton(onClick = { deleteCandidate = w }) {
-                                Icon(Icons.Default.Delete, contentDescription = "Delete ${w.displayName}")
+                                Icon(AppIcons.Delete, contentDescription = "Delete ${w.displayName}")
                             }
                         }
                     }

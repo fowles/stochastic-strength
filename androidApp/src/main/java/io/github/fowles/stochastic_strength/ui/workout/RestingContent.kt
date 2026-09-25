@@ -19,10 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -54,6 +50,7 @@ import io.github.fowles.stochastic_strength.domain.DefaultProgressionEngine
 import io.github.fowles.stochastic_strength.domain.WeightFormatter
 import io.github.fowles.stochastic_strength.domain.WorkoutSequence
 import io.github.fowles.stochastic_strength.domain.model.PlannedExercise
+import io.github.fowles.stochastic_strength.ui.icons.AppIcons
 import kotlinx.coroutines.flow.first
 
 @Composable
@@ -425,9 +422,9 @@ private fun RemainingExerciseRow(name: String, row: WorkoutProgress.Row, place: 
     ) {
         Icon(
             imageVector = when (row.status) {
-                WorkoutProgress.Status.DONE, WorkoutProgress.Status.DONE_THIS_ROUND -> Icons.Filled.CheckCircle
-                WorkoutProgress.Status.UP_NEXT -> Icons.Filled.PlayArrow
-                WorkoutProgress.Status.PENDING -> Icons.Outlined.CheckCircle
+                WorkoutProgress.Status.DONE, WorkoutProgress.Status.DONE_THIS_ROUND -> AppIcons.CheckCircle
+                WorkoutProgress.Status.UP_NEXT -> AppIcons.PlayArrow
+                WorkoutProgress.Status.PENDING -> AppIcons.CheckCircleOutline
             },
             contentDescription = null,
             tint = iconTint,

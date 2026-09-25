@@ -1,8 +1,6 @@
 package io.github.fowles.stochastic_strength.ui.workout
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -13,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import io.github.fowles.stochastic_strength.ui.icons.AppIcons
 
 @Composable
 internal fun SetActionsMenu(
@@ -28,7 +27,7 @@ internal fun SetActionsMenu(
     // the icon rather than at the (full-width) parent layout's left edge.
     Box {
         IconButton(onClick = { expanded = true }) {
-            Icon(Icons.Filled.MoreVert, contentDescription = "Set options")
+            Icon(AppIcons.MoreVert, contentDescription = "Set options")
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(

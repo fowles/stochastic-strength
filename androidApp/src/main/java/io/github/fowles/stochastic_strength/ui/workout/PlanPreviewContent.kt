@@ -16,9 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -59,6 +56,7 @@ import io.github.fowles.stochastic_strength.ui.components.RowPlace
 import io.github.fowles.stochastic_strength.ui.components.SuggestionNote
 import io.github.fowles.stochastic_strength.ui.components.ValueStepper
 import io.github.fowles.stochastic_strength.ui.components.WeightOrBodyweightTrailing
+import io.github.fowles.stochastic_strength.ui.icons.AppIcons
 import kotlin.math.roundToInt
 
 @Composable
@@ -126,7 +124,7 @@ internal fun PlanPreviewContent(
                 onClick = { onEditLocation(locationId) },
                 label = { Text(locationName) },
                 leadingIcon = {
-                    Icon(Icons.Filled.LocationOn, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(AppIcons.LocationOn, contentDescription = null, modifier = Modifier.size(18.dp))
                 },
             )
         }
@@ -303,7 +301,7 @@ internal fun ExercisePreviewRow(
                     contentAlignment = Alignment.CenterEnd,
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Close,
+                        imageVector = AppIcons.Close,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onError.copy(alpha = alpha),
                         modifier = Modifier

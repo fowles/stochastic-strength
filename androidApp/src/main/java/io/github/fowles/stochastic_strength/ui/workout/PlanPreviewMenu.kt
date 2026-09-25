@@ -1,8 +1,6 @@
 package io.github.fowles.stochastic_strength.ui.workout
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -14,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import io.github.fowles.stochastic_strength.ui.icons.AppIcons
 
 @Composable
 internal fun PlanPreviewMenu(
@@ -27,7 +26,7 @@ internal fun PlanPreviewMenu(
     var expanded by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { expanded = true }) {
-            Icon(Icons.Default.MoreVert, contentDescription = "Workout options")
+            Icon(AppIcons.MoreVert, contentDescription = "Workout options")
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(text = { Text("Add an exercise...") }, onClick = { expanded = false; onAddExercise() })
