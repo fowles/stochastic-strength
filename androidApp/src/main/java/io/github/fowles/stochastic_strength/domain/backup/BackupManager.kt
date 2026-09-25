@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import io.github.fowles.stochastic_strength.data.AppDatabase
 import io.github.fowles.stochastic_strength.domain.CircuitStructure
 import io.github.fowles.stochastic_strength.domain.WorkoutRepository
+import io.github.fowles.stochastic_strength.util.nowMs
 
 data class AdditiveResult(
     val sessionsAdded: Int,
@@ -22,7 +23,7 @@ class BackupManager(
         WorkoutBackup(
             formatVersion = WorkoutBackup.FORMAT_VERSION,
             dbVersion = WorkoutBackup.DB_VERSION,
-            exportedAt = System.currentTimeMillis(),
+            exportedAt = nowMs(),
             exercises = db.exerciseDao().getAll(),
             knownLocations = db.knownLocationDao().getAll(),
             locationExcludedExercises = db.locationExcludedExerciseDao().getAll(),

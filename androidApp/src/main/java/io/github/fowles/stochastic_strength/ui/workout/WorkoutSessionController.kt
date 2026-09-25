@@ -28,6 +28,7 @@ import io.github.fowles.stochastic_strength.domain.model.PlannedExercise
 import io.github.fowles.stochastic_strength.domain.model.SavedWorkoutDetail
 import io.github.fowles.stochastic_strength.domain.model.SavedWorkoutEntry
 import io.github.fowles.stochastic_strength.domain.model.WorkoutPlan
+import io.github.fowles.stochastic_strength.util.nowMs
 import kotlin.random.Random
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -183,7 +184,7 @@ class WorkoutSessionController(
         if (_state.value !is WorkoutState.PlanPreview) return
         val lastCompleted = database.workoutSessionDao().getRecentCompletedSessions(limit = 1)
             .firstOrNull()?.endTime ?: return
-        val weeks = DetrainingModel.weeksOff(lastCompleted, System.currentTimeMillis())
+        val weeks = DetrainingModel.weeksOff(lastCompleted, nowMs())
         if (!DetrainingModel.qualifies(weeks)) return
         // The delta this method owns is the notice alone. initializeSession kicks off the count
         // slider's async grow loop just before calling this, so a plan snapshot taken before the
@@ -214,7 +215,7 @@ class WorkoutSessionController(
         val preview = _state.value as? WorkoutState.PlanPreview ?: return
         if (preview.plan.exercises.isEmpty()) return
         launchOnce {
-            val now = System.currentTimeMillis()
+            val now = nowMs()
             val sessionId = database.workoutSessionDao().insert(
                 WorkoutSession(startTime = now, locationId = sessionLocationId)
             )
@@ -587,7 +588,7 @@ class WorkoutSessionController(
                     circuitId = planned.circuitId,
                     actualReps = initialActualReps,
                     feedback = feedback,
-                    completedAt = System.currentTimeMillis(),
+                    completedAt = nowMs(),
                     durationSeconds = TimedSet.elapsedSeconds(
                         isTimed = planned.exercise.isTimed,
                         secondsRemaining = current.timerSecondsRemaining,
@@ -603,7 +604,7 @@ class WorkoutSessionController(
                     ExerciseHurtState(
                         exerciseId = planned.exercise.id,
                         isHurt = true,
-                        asOf = System.currentTimeMillis(),
+                        asOf = nowMs(),
                     )
                 )
                 HurtUndo(planned.exercise.id, previousRow)
@@ -937,7 +938,7 @@ class WorkoutSessionController(
     }
 
     private fun finishWorkout(sessionId: Long) {
-        val endTime = System.currentTimeMillis()
+        val endTime = nowMs()
         scope.launch {
             database.workoutSessionDao().updateEndTime(sessionId, endTime)
             setState(WorkoutState.Done(sessionId))

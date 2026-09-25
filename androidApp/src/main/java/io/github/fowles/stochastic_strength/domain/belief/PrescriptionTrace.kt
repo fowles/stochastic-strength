@@ -9,6 +9,7 @@ import io.github.fowles.stochastic_strength.domain.ProgressionEngine
 import io.github.fowles.stochastic_strength.domain.WeightFormatter
 import io.github.fowles.stochastic_strength.domain.policy.PolicyFacts
 import io.github.fowles.stochastic_strength.domain.policy.PrescriptionPolicy
+import io.github.fowles.stochastic_strength.util.Decimal
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -60,7 +61,7 @@ object PrescriptionTraceBuilder {
             val foldedAt = beliefs[exerciseId]?.updatedAt ?: now
             TraceLine(
                 "Own belief",
-                "~${WeightFormatter.format(own.e1rm, weightUnit)} (±${"%.0f".format(sigmaPercent(own.uncertainty))}%), " +
+                "~${WeightFormatter.format(own.e1rm, weightUnit)} (±${Decimal.format(sigmaPercent(own.uncertainty), 0)}%), " +
                     "last updated ${dateFormat.format(Date(foldedAt))}",
             )
         } else {
@@ -71,7 +72,7 @@ object PrescriptionTraceBuilder {
             TraceLine(
                 "Sibling pull",
                 "siblings imply ~${WeightFormatter.format(exp(sibling.bestGuessLn), weightUnit)}; " +
-                    "blended at ${"%.0f".format(effective.siblingShare * 100f)}%",
+                    "blended at ${Decimal.format(effective.siblingShare * 100f, 0)}%",
             )
         } else {
             TraceLine("Sibling pull", "no siblings with evidence")
@@ -79,7 +80,7 @@ object PrescriptionTraceBuilder {
 
         val effectiveLine = TraceLine(
             "Effective belief",
-            "~${WeightFormatter.format(exp(effective.bestGuessLn), weightUnit)} (±${"%.0f".format(sigmaPercent(effective.uncertainty))}%)",
+            "~${WeightFormatter.format(exp(effective.bestGuessLn), weightUnit)} (±${Decimal.format(sigmaPercent(effective.uncertainty), 0)}%)",
         )
 
         val successTarget = BeliefPrescriber.targetE1rm(effective)
@@ -96,7 +97,7 @@ object PrescriptionTraceBuilder {
         val detrainLine = if (retention < 1f) {
             TraceLine(
                 "Detraining backoff",
-                "×${"%.2f".format(retention)} after a layoff → ~${WeightFormatter.format(rawE1rm, weightUnit)}",
+                "×${Decimal.format(retention, 2)} after a layoff → ~${WeightFormatter.format(rawE1rm, weightUnit)}",
             )
         } else null
 
@@ -117,7 +118,7 @@ object PrescriptionTraceBuilder {
         } else {
             TraceLine(
                 "HURT backoff",
-                "×${"%.2f".format(prescription.hurtMultiplier)} after ${hurtEvents.size} recent HURT set(s)",
+                "×${Decimal.format(prescription.hurtMultiplier, 2)} after ${hurtEvents.size} recent HURT set(s)",
             )
         }
 

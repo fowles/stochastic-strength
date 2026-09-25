@@ -17,6 +17,7 @@ import io.github.fowles.stochastic_strength.domain.belief.PrescriptionTraceBuild
 import io.github.fowles.stochastic_strength.domain.belief.setObservationsE1rm
 import io.github.fowles.stochastic_strength.domain.policy.PolicyFacts
 import io.github.fowles.stochastic_strength.domain.policy.PrescriptionPolicy
+import io.github.fowles.stochastic_strength.util.nowMs
 import kotlin.math.exp
 import kotlin.math.sqrt
 import kotlin.math.max
@@ -302,7 +303,7 @@ class ExerciseProgressionSeriesBuilder(
             sessionSeeds = seeds.bySession,
             sessions = db.workoutSessionDao().getAll(),
             setsForSession = { setsBySession[it].orEmpty() },
-            now = System.currentTimeMillis(),
+            now = nowMs(),
         )
     }
 

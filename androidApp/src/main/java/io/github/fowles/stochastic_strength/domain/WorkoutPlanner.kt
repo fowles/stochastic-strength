@@ -12,6 +12,7 @@ import io.github.fowles.stochastic_strength.domain.model.WarmupSet
 import io.github.fowles.stochastic_strength.domain.model.WorkoutPlan
 import io.github.fowles.stochastic_strength.domain.policy.PolicyFacts
 import io.github.fowles.stochastic_strength.domain.policy.PrescriptionPolicy
+import io.github.fowles.stochastic_strength.util.nowMs as currentNowMs
 import kotlin.random.Random
 
 enum class ReplacementTier { WEIGHTED_MUSCLE, MUSCLE, ANY }
@@ -23,7 +24,7 @@ class WorkoutPlanner(
     val weightUnit: WeightUnit,
     val locationId: Long?,
     private val random: Random = Random.Default,
-    private val nowMs: Long = System.currentTimeMillis(),
+    private val nowMs: Long = currentNowMs(),
     private val coefficientSource: CoefficientSource = ExerciseCoefficients,
     private val progressionEngine: ProgressionEngine = DefaultProgressionEngine,
     private val pacingEstimator: ExercisePacingEstimator = ExercisePacingEstimator.EMPTY,

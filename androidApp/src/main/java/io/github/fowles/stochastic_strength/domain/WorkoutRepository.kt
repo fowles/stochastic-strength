@@ -38,6 +38,7 @@ import io.github.fowles.stochastic_strength.domain.progression.ReplayEngine
 import io.github.fowles.stochastic_strength.domain.progression.computeCrossTuning
 import io.github.fowles.stochastic_strength.domain.policy.PolicyFacts
 import io.github.fowles.stochastic_strength.domain.policy.PrescriptionPolicy
+import io.github.fowles.stochastic_strength.util.nowMs as currentNowMs
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -106,7 +107,7 @@ class WorkoutRepository(
         locationId: Long?,
         weightUnit: WeightUnit,
     ): WorkoutPlanner {
-        val now = System.currentTimeMillis()
+        val now = currentNowMs()
         val ctx = prescriptionContext(locationId, now)
         val available = ctx.available
         val beliefs = derivedState.snapshot().exerciseBeliefs()
@@ -382,7 +383,7 @@ class WorkoutRepository(
     suspend fun saveWorkout(id: Long?, name: String, entries: List<SavedWorkoutEntry>): Long = db.withTransaction {
         val dao = db.savedWorkoutDao()
         val workoutId = if (id == null) {
-            dao.insert(SavedWorkout(name = name, createdAt = System.currentTimeMillis()))
+            dao.insert(SavedWorkout(name = name, createdAt = currentNowMs()))
         } else {
             val existing = dao.getById(id) ?: error("Saved workout $id not found")
             dao.update(existing.copy(name = name))
@@ -557,7 +558,7 @@ class WorkoutRepository(
      */
     suspend fun buildExerciseSparklines(
         windowMs: Long = ExerciseSparklines.DEFAULT_WINDOW_MS,
-        nowMs: Long = System.currentTimeMillis(),
+        nowMs: Long = currentNowMs(),
     ): Map<Long, List<Float>> {
         val firstPerformed = db.workoutSetDao().getFirstCompletedAtByExercise()
             .associate { it.exerciseId to it.firstCompletedAt }
@@ -573,7 +574,7 @@ class WorkoutRepository(
 
     suspend fun getCrossTuning(
         muscle: MuscleGroup,
-        now: Long = System.currentTimeMillis(),
+        now: Long = currentNowMs(),
     ): List<CrossTuningRow> {
         val snapshot = ReplaySnapshot.loadStaticFromDb(db)
         val muscleIds = snapshot.muscleExerciseIds[muscle] ?: return emptyList()

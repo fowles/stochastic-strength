@@ -21,6 +21,7 @@ import io.github.fowles.stochastic_strength.domain.CircuitStructure
 import io.github.fowles.stochastic_strength.domain.WeightFormatter
 import io.github.fowles.stochastic_strength.domain.WeightFormatter.formatQuantity
 import io.github.fowles.stochastic_strength.domain.WorkoutRepository
+import io.github.fowles.stochastic_strength.util.nowMs
 import kotlinx.coroutines.delay
 import java.io.File
 import java.io.IOException
@@ -126,7 +127,7 @@ class StravaExporter(
         val highlight = workoutRepository.buildSessionHighlight(
             sessionId = sessionId,
             weightUnit = weightUnit,
-            nowMs = System.currentTimeMillis(),
+            nowMs = nowMs(),
             random = Random(sessionId),
         )
         val description = buildDescription(highlight, sets, exerciseById, durationMs, weightUnit)
@@ -215,7 +216,7 @@ class StravaExporter(
             val totalSec = durationMs / 1000
             val mins = totalSec / 60
             val secs = totalSec % 60
-            sb.append("Duration: $mins:%02d".format(secs))
+            sb.append("Duration: $mins:${secs.toString().padStart(2, '0')}")
             sb.append("\n\nUploaded from Stochastic Strength")
 
             return sb.toString()

@@ -8,6 +8,7 @@ import com.google.crypto.tink.KeyTemplates
 import com.google.crypto.tink.RegistryConfiguration
 import com.google.crypto.tink.aead.AeadConfig
 import com.google.crypto.tink.integration.android.AndroidKeysetManager
+import io.github.fowles.stochastic_strength.util.nowMs
 import java.security.GeneralSecurityException
 
 /**
@@ -46,7 +47,7 @@ class StravaTokenStore(context: Context) {
     fun getValidAccessToken(): String? {
         val token = getAccessToken()?.takeIf { it.isNotEmpty() } ?: return null
         val expiresAt = prefs.getLong(KEY_EXPIRES_AT, 0L)
-        return if (expiresAt > System.currentTimeMillis() / 1000 + 60) token else null
+        return if (expiresAt > nowMs() / 1000 + 60) token else null
     }
 
     fun isAuthenticated(): Boolean = !getRefreshToken().isNullOrEmpty()
