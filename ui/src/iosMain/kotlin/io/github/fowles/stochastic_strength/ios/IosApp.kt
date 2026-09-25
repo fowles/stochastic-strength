@@ -5,6 +5,7 @@ import io.github.fowles.stochastic_strength.AppContainer
 import io.github.fowles.stochastic_strength.data.buildAppDatabase
 import io.github.fowles.stochastic_strength.domain.strava.StravaCredentials
 import io.github.fowles.stochastic_strength.ui.App
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.runBlocking
 import platform.UIKit.UIViewController
 
@@ -14,8 +15,17 @@ import platform.UIKit.UIViewController
  * before any UI exists (so closing orphaned sessions can't race a session the user just started).
  */
 object IosApp {
+    @Volatile
     private var container: AppContainer? = null
 
+    /**
+     * Nothing inside the `runBlocking` below may switch to `Dispatchers.Main`: the calling thread
+     * *is* the main thread at launch, so hopping onto it from inside a blocking coroutine
+     * deadlocks (and trips the launch watchdog on device). 3b's reconcile reads the resumable
+     * session id synchronously right after `c.start()` returns (still fine, no dispatch involved)
+     * and does its own main-thread platform work *outside* this blocking section — launched
+     * separately on `applicationScope` with `Dispatchers.Main`.
+     */
     fun start(bridge: SwiftBridge) {
         check(container == null) { "IosApp.start ran twice" }
         val logger = BridgeLogger(bridge)

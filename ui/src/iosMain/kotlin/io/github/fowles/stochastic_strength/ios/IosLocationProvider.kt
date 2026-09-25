@@ -47,6 +47,7 @@ class IosLocationProvider : LocationProvider {
                 manager.requestLocation()
             }
         } finally {
+            manager.stopUpdatingLocation()
             manager.delegate = null
             inFlight.remove(entry)
         }

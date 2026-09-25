@@ -12,7 +12,6 @@ import platform.CoreLocation.kCLAuthorizationStatusNotDetermined
 import platform.UIKit.UINotificationFeedbackGenerator
 import platform.UIKit.UINotificationFeedbackType
 import platform.UserNotifications.UNAuthorizationOptionAlert
-import platform.UserNotifications.UNAuthorizationOptionBadge
 import platform.UserNotifications.UNAuthorizationOptionSound
 import platform.UserNotifications.UNUserNotificationCenter
 import platform.darwin.NSObject
@@ -49,7 +48,7 @@ private object IosPermissionRequester : PermissionRequester {
     /** The completion runs whether or not the user was asked (an earlier answer returns at once). */
     private fun requestNotifications(then: () -> Unit) {
         UNUserNotificationCenter.currentNotificationCenter().requestAuthorizationWithOptions(
-            UNAuthorizationOptionAlert or UNAuthorizationOptionSound or UNAuthorizationOptionBadge,
+            UNAuthorizationOptionAlert or UNAuthorizationOptionSound,
         ) { _, _ -> dispatch_async(dispatch_get_main_queue()) { then() } }
     }
 }

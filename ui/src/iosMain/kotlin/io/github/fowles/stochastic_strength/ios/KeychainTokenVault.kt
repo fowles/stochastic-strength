@@ -35,7 +35,7 @@ import platform.Security.SecItemCopyMatching
 import platform.Security.SecItemDelete
 import platform.Security.errSecSuccess
 import platform.Security.kSecAttrAccessible
-import platform.Security.kSecAttrAccessibleAfterFirstUnlock
+import platform.Security.kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
 import platform.Security.kSecAttrAccount
 import platform.Security.kSecAttrService
 import platform.Security.kSecClass
@@ -47,8 +47,10 @@ import platform.Security.kSecValueData
 
 /**
  * Strava's tokens in the Keychain: one generic-password item holding the three fields as JSON.
- * Readable after first unlock, so an export that finishes while the phone is locked can refresh.
- * An unreadable or malformed item reads as logged out, like Tink's decrypt failure on Android.
+ * Readable after first unlock, so an export that finishes while the phone is locked can refresh,
+ * but never migrated to another device or a backup — device-bound, parity with Android's Tink
+ * keys (`AndroidKeystore`). An unreadable or malformed item reads as logged out, like Tink's
+ * decrypt failure on Android.
  */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 class KeychainTokenVault(private val service: String = DEFAULT_SERVICE) : TokenVault {
@@ -93,7 +95,7 @@ class KeychainTokenVault(private val service: String = DEFAULT_SERVICE) : TokenV
             CFDictionaryAddValue(query, kSecAttrAccount, accountRef)
             if (dataRef != null) {
                 CFDictionaryAddValue(query, kSecValueData, dataRef)
-                CFDictionaryAddValue(query, kSecAttrAccessible, kSecAttrAccessibleAfterFirstUnlock)
+                CFDictionaryAddValue(query, kSecAttrAccessible, kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly)
             }
             if (returnData) {
                 CFDictionaryAddValue(query, kSecReturnData, kCFBooleanTrue)
