@@ -33,6 +33,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 # :androidApp instrumented tests (Tink token store only; requires connected device/emulator)
 ./gradlew :androidApp:connectedDebugAndroidTest
 
+# iOS app (XcodeGen; needs `brew install xcodegen`); builds the Kotlin framework via Gradle
+cd iosApp && xcodegen && xcodebuild -project StochasticStrength.xcodeproj -scheme StochasticStrength -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.5' -derivedDataPath build/DerivedData build
+
 # Run a single test class
 ./gradlew :core:jvmTest --tests "*WorkoutPlannerTest"
 ./gradlew :core:connectedAndroidDeviceTest -Pandroid.testInstrumentationRunnerArguments.class=<fqcn>
@@ -45,12 +48,20 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 `JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"` before any gradle call.
 Pure-domain tests, the backtest and JVM migration-helper tests live in `core/src/jvmTest`;
 Room-backed tests (DAO, repository, replay, controller, legacy migrations) live in
-`core/src/androidDeviceTest`. Pure UI tests live in `ui/src/commonTest` (run by
-`testAndroidHostTest` and by `iosSimulatorArm64Test`); Compose UI tests written against the common
-`runComposeUiTest` API live in `ui/src/uiTest`; Room-backed ViewModel tests and the backup
-round-trip test live in `ui/src/androidDeviceTest` (which depends on `uiTest`, so
-`connectedAndroidDeviceTest` runs both). `androidApp/src/androidTest` holds only the Tink-backed
-`StravaTokenStoreTest`.
+`core/src/androidDeviceTest`; `core/src/iosTest` holds `IosDatabaseTest` (container on a temp-dir
+file DB: `start()` seeds and hands out the resumable id, and the seed survives a reopen). Pure UI
+tests live in `ui/src/commonTest` (run by `testAndroidHostTest` and by `iosSimulatorArm64Test`);
+Compose UI tests written against the common `runComposeUiTest` API live in `ui/src/uiTest` — not a
+Kotlin source set itself (a source set reached from both the default-hierarchy test tree and
+`androidDeviceTest`'s tree makes KGP warn "Invalid Source Set Dependency Across Trees"), but a
+plain directory added via `kotlin.srcDir` to both `androidDeviceTest` and `iosSimulatorArm64Test`,
+so `connectedAndroidDeviceTest` (emulator) and `:ui:iosSimulatorArm64Test` (iOS Simulator) each
+compile and run the same test sources. Room-backed ViewModel tests and the backup round-trip test
+live in `ui/src/androidDeviceTest`. `ui/src/iosTest` holds `StoredTokensDecodingTest` (the
+Keychain itself is unreachable from an unsigned Kotlin/Native test executable — `SecItemAdd` fails
+`errSecNotAvailable` — so `KeychainTokenVault`'s JSON decode is pulled out into a pure function and
+tested that way; see CLAUDE.md's iOS paragraph below). `androidApp/src/androidTest` holds only the
+Tink-backed `StravaTokenStoreTest`.
 
 ## Version control
 
@@ -93,12 +104,30 @@ compiling for iOS (`./gradlew :ui:compileKotlinIosSimulatorArm64`). ViewModels a
 `ViewModel`s built through the `containerViewModel { container -> ... }` helper in `ui/App.kt`
 (reading the `AppContainer` via `LocalAppContainer`) — there is no `application as
 StochasticStrengthApp` anywhere. `UiPlatform` is the small per-platform surface `:ui` needs:
-haptics, permissions, `sendToBackground` (mid-set Back → `moveTaskToBack`), `versionName`,
+haptics, permissions, `sendToBackground` (mid-set Back → `moveTaskToBack`; a no-op on iOS, so the
+same swipe is simply swallowed there — the Home gesture is the only way out mid-set), `versionName`,
 `buildNumber`, `dynamicColorScheme`. **`:androidApp`** holds everything that must stay Android-only:
 `MainActivity`, `StochasticStrengthApp`, `StravaCallbackActivity`, `DebugSeeder`, the notification
 service/receiver, and the Android implementations (`TokenVault`, `StravaNotifier`,
 `StravaCredentials`, `Logger`, `LocationProvider`, `UiPlatform`). Package
-`io.github.fowles.stochastic_strength`; min SDK 33, target 36. No XML layouts, no DI framework:
+`io.github.fowles.stochastic_strength`; min SDK 33, target 36. **`iosApp/`** is an XcodeGen project
+— `project.yml` is the source of truth; the generated `.xcodeproj` and `App/Info.plist` are
+gitignored — with a thin SwiftUI shell (`StochasticStrengthApp.swift`: `@main` App, `AppDelegate`
+calling `IosApp.shared.start(bridge:)`, `ComposeView` hosting `IosApp.shared.mainViewController()`,
+and `SwiftBridgeImpl` wrapping `os.Logger`) whose `preBuildScripts` phase runs
+`:ui:embedAndSignAppleFrameworkForXcode` to produce the static `StochasticStrengthKit` framework
+that `:ui` builds. All iOS platform logic is Kotlin, in `:ui` `iosMain`
+(`io.github.fowles.stochastic_strength.ios`: `IosApp`, `IosUiPlatform`, `IosLocationProvider`,
+`KeychainTokenVault`, `LoggingStravaNotifier`) — Swift exists only where there is no ObjC API
+(`os.Logger`), reached through the one `SwiftBridge` interface Swift implements and passes to
+`IosApp.start`. `IosApp.start` is the iOS twin of `StochasticStrengthApp.onCreate`: it builds the
+`AppContainer` (database = `buildAppDatabase()` from `:core` `iosMain`, `iosMain` mirroring
+`androidMain`'s own builder) and runs `container.start()` synchronously before
+`mainViewController()` can be called. Build-time values (app version, Strava client id/secret)
+reach this Kotlin as the generated `io.github.fowles.stochastic_strength.ios.IosBuildConfig`
+object (`:ui:generateIosBuildConfig`, from `gradle.properties`); the single source of the app
+version is `gradle.properties`'s `appVersionName`/`appVersionCode`, which `:androidApp` also reads.
+No XML layouts, no DI framework:
 `AppContainer` builds the process singletons (`database`, `workoutRepository`,
 `derivedStateStore`, `backupManager`, `stravaExporter`, `workoutSessionBus`, `applicationScope`,
 `locationResolver`) identically on every platform. `AppContainer.start()` is the startup handoff —

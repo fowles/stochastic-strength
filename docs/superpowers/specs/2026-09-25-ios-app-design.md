@@ -215,3 +215,59 @@ export, destructive import, additive import; About shows the `gradle.properties`
 Signing, a physical device, TestFlight and the provisioned HealthKit entitlement (sub-project 4);
 iPad, landscape, localization; `ASWebAuthenticationSession` unless the custom-scheme redirect fails;
 moving the workout controller into the container.
+
+## 6. Amendments found while planning/executing 3a
+
+1. `Logger` stays a `fun interface`, not a plain `interface`: `warn(tag, message, throwable =
+   null)` has a default body that falls back to `info(tag, "$message: $throwable")`, so the
+   `Logger { _, _ -> }` SAM lambdas already used across the test tree keep compiling unchanged.
+   `AndroidLogger` overrides `warn` with `Log.w(tag, message, throwable)`; iOS's `BridgeLogger`
+   (Task 7) overrides it to call `SwiftBridge.logWarn` with the throwable's stack trace appended,
+   which os.Logger logs at `.error`.
+2. The iOS database builder — `buildAppDatabase(path = defaultDatabasePath())` and
+   `defaultDatabasePath()` — lives in `:core` `iosMain` (`data/IosDatabase.kt`), mirroring
+   `androidMain`'s `buildAppDatabase(context)`, not in `:ui`. `:ui`'s `IosApp.start` just calls it.
+3. The app version reaches iOS Kotlin through the generated `IosBuildConfig`
+   (`:ui:generateIosBuildConfig`, from `appVersionName`/`appVersionCode` in `gradle.properties`,
+   plus the Strava client id/secret) rather than through an Info.plist read. `Info.plist`'s
+   `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` stay fixed literals in `iosApp/project.yml`
+   (they only gate the install, never read by the app) until sub-project 4 wires them to
+   `gradle.properties`; there is no `Version.xcconfig` in 3a, contrary to §1's build-time-values
+   paragraph.
+4. Bundle id is `io.github.fowles.stochastic-strength` — underscores are illegal in bundle ids, so
+   it differs from the Kotlin package `io.github.fowles.stochastic_strength`.
+5. One shared `addressName(subThoroughfare, thoroughfare, locality, adminArea)` rule
+   (`core/src/commonMain/.../domain/location/AddressName.kt`) names geocoded places on both
+   platforms: Android's `Geocoder.Address` and iOS's `CLPlacemark` each extract the same four
+   fields and hand them to the shared rule, so a location's name no longer depends on which
+   platform reverse-geocoded it.
+6. Per-task findings:
+   - **Task 2 (compose Gradle plugin):** not needed. The static framework links and
+     `ComposeUIViewController` renders with only the Kotlin `compose` compiler plugin
+     (`alias(libs.plugins.kotlin.compose)`) already applied in `ui/build.gradle.kts` — no
+     `org.jetbrains.compose` Gradle plugin was added.
+   - **Task 4 (Keychain in unsigned tests):** confirmed unreachable. `SecItemAdd` returns `-25291`
+     (`errSecNotAvailable`) from the unsigned Kotlin/Native test executable, which has no keychain
+     access group. `KeychainTokenVaultTest` was dropped; `KeychainTokenVault`'s JSON decode was
+     extracted into a pure `decodeStoredTokens(String?): StoredTokens` function, covered by
+     `ui/src/iosTest/.../ios/StoredTokensDecodingTest.kt` (malformed JSON, a non-primitive field,
+     and a null input all read as logged out). The Keychain path itself — save, load, clear, a
+     real round trip — is verified by sub-project 3c's real Strava OAuth exchange running in the
+     signed-to-run-locally Simulator app, not by a unit test.
+   - **Task 5 (CLGeocoder deprecation):** not an error. `CLGeocoder.reverseGeocodeLocation` compiles
+     cleanly against the iOS 26.5 SDK's Kotlin/Native bindings; no deprecation diagnostic was
+     raised, so `IosLocationProvider` uses it as planned with no `MKReverseGeocodingRequest` fallback.
+   - **Task 7 (`enableBackGesture`):** CMP 1.12.1's `ComposeUIViewControllerConfiguration` has no
+     `enableBackGesture` property to set — `IosApp.mainViewController()` calls the no-argument
+     `ComposeUIViewController { App(c, platform) }` and takes whatever the default configuration
+     gives it. Whether the edge swipe reaches `NavigationBackHandler` at all is left to the
+     Simulator pass (Task 9 Step 1.5) rather than decided here.
+   - **Task 8 (iOS Compose UI tests):** `runComposeUiTest` runs under the Kotlin/Native Simulator
+     test runner. `ui/src/uiTest/kotlin` is not itself a Kotlin source set — a source set reached
+     by both the default-hierarchy test tree (`iosSimulatorArm64Test` → `iosTest` → `commonTest`)
+     and `androidDeviceTest`'s tree makes KGP warn "Invalid Source Set Dependency Across Trees" at
+     configuration time. Instead `ui/build.gradle.kts` adds `src/uiTest/kotlin` as a plain
+     `kotlin.srcDir` on both `getByName("androidDeviceTest")` and `getByName("iosSimulatorArm64Test")`,
+     so the same test sources compile and run in both trees without ever being their own source
+     set. `:ui:iosSimulatorArm64Test` runs commonTest + iosTest (`StoredTokensDecodingTest`) + the
+     `uiTest` directory — 61 tests.
