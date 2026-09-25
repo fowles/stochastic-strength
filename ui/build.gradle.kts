@@ -8,8 +8,8 @@ plugins {
 }
 
 kotlin {
-    // Applied explicitly so the extra dependsOn edge below (androidDeviceTest → uiTest) is allowed
-    // alongside the default hierarchy.
+    // Applied explicitly so the default hierarchy's iosMain/iosTest source sets exist to add to
+    // (e.g. generateIosBuildConfig's kotlin.sourceSets.getByName("iosMain") below).
     applyDefaultHierarchyTemplate()
 
     android {
@@ -50,17 +50,18 @@ kotlin {
         commonTest.dependencies {
             implementation(kotlin("test"))
         }
-        // Compose UI tests written once against the common runComposeUiTest API. They run on the
-        // emulator through androidDeviceTest and on the iOS Simulator through iosSimulatorArm64Test.
-        val uiTest = create("uiTest") {
+        // Compose UI tests written once against the common runComposeUiTest API, shared by
+        // directory rather than a dependsOn'd source set: androidDeviceTest's tree and the
+        // default-hierarchy test tree can't both depend on one Kotlin source set without KGP
+        // printing an "Invalid Source Set Dependency Across Trees" warning at configuration time.
+        // Adding src/uiTest/kotlin to each consumer's own srcDir sidesteps that entirely. They run
+        // on the emulator through androidDeviceTest and on the iOS Simulator through
+        // iosSimulatorArm64Test.
+        getByName("androidDeviceTest") {
+            kotlin.srcDir("src/uiTest/kotlin")
             dependencies {
                 implementation(kotlin("test"))
                 implementation(libs.jb.compose.ui.test)
-            }
-        }
-        getByName("androidDeviceTest") {
-            dependsOn(uiTest)
-            dependencies {
                 implementation(libs.androidx.test.runner)
                 implementation(libs.androidx.junit)
                 implementation(libs.junit)
@@ -72,9 +73,13 @@ kotlin {
                 implementation(libs.androidx.compose.ui.test.manifest)
             }
         }
-        // Same shape as androidDeviceTest: iosSimulatorArm64Test already reaches commonTest through
-        // iosTest, so uiTest itself never dependsOn(commonTest) (KGP rejects that edge).
-        getByName("iosSimulatorArm64Test").dependsOn(uiTest)
+        getByName("iosSimulatorArm64Test") {
+            kotlin.srcDir("src/uiTest/kotlin")
+            dependencies {
+                implementation(kotlin("test"))
+                implementation(libs.jb.compose.ui.test)
+            }
+        }
     }
 }
 
