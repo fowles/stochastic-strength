@@ -25,13 +25,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.fowles.stochastic_strength.data.model.Sex
 import io.github.fowles.stochastic_strength.data.model.StrengthLevel
 import io.github.fowles.stochastic_strength.data.model.WeightUnit
 import io.github.fowles.stochastic_strength.ui.AppPermission
-import io.github.fowles.stochastic_strength.ui.LocalAppContainer
 import io.github.fowles.stochastic_strength.ui.LocalUiPlatform
+import io.github.fowles.stochastic_strength.ui.containerViewModel
 
 @Composable
 fun HomeScreen(
@@ -41,10 +40,7 @@ fun HomeScreen(
     onWorkouts: () -> Unit,
     onLocations: () -> Unit,
     onAbout: () -> Unit,
-    viewModel: HomeViewModel = run {
-        val container = LocalAppContainer.current
-        viewModel { HomeViewModel(container) }
-    },
+    viewModel: HomeViewModel = containerViewModel { HomeViewModel(it) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val onStartWorkoutState = rememberUpdatedState(onStartWorkout)

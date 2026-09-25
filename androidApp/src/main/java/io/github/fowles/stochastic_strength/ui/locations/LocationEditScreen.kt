@@ -31,10 +31,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.fowles.stochastic_strength.data.model.Equipment
-import io.github.fowles.stochastic_strength.ui.LocalAppContainer
 import io.github.fowles.stochastic_strength.ui.components.BackTopAppBar
+import io.github.fowles.stochastic_strength.ui.containerViewModel
 import io.github.fowles.stochastic_strength.ui.icons.AppIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -42,10 +41,7 @@ import io.github.fowles.stochastic_strength.ui.icons.AppIcons
 fun LocationEditScreen(
     locationId: Long,
     onBack: () -> Unit,
-    viewModel: LocationEditViewModel = run {
-        val container = LocalAppContainer.current
-        viewModel { LocationEditViewModel(container, locationId) }
-    },
+    viewModel: LocationEditViewModel = containerViewModel { LocationEditViewModel(it, locationId) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var collapsedSections by remember { mutableStateOf(emptySet<Equipment>()) }

@@ -30,14 +30,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.fowles.stochastic_strength.data.model.WeightUnit
 import io.github.fowles.stochastic_strength.domain.WeightFormatter
 import io.github.fowles.stochastic_strength.domain.belief.PrescriptionTrace
-import io.github.fowles.stochastic_strength.ui.LocalAppContainer
 import io.github.fowles.stochastic_strength.ui.components.BackTopAppBar
 import io.github.fowles.stochastic_strength.ui.components.LoadingBox
 import io.github.fowles.stochastic_strength.ui.components.SectionHeader
+import io.github.fowles.stochastic_strength.ui.containerViewModel
 import io.github.fowles.stochastic_strength.ui.debug.components.CrossTuningSection
 import io.github.fowles.stochastic_strength.ui.debug.components.ExerciseProgressionChart
 import io.github.fowles.stochastic_strength.ui.debug.components.ProgressionChartSeries
@@ -48,9 +47,8 @@ import io.github.fowles.stochastic_strength.ui.debug.components.progressionColor
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExerciseCoefficientDetailScreen(exerciseId: Long, onBack: () -> Unit) {
-    val container = LocalAppContainer.current
     val viewModel: ExerciseCoefficientDetailViewModel =
-        viewModel { ExerciseCoefficientDetailViewModel(container, exerciseId) }
+        containerViewModel { ExerciseCoefficientDetailViewModel(it, exerciseId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     Scaffold(

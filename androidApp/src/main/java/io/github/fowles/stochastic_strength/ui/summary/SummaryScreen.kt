@@ -31,12 +31,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.fowles.stochastic_strength.domain.model.SavedWorkoutNaming
-import io.github.fowles.stochastic_strength.ui.LocalAppContainer
 import io.github.fowles.stochastic_strength.ui.WorkoutSummaryContent
 import io.github.fowles.stochastic_strength.ui.components.NameDialog
 import io.github.fowles.stochastic_strength.ui.components.formatWeekdayDateTime
+import io.github.fowles.stochastic_strength.ui.containerViewModel
 import io.github.fowles.stochastic_strength.ui.icons.AppIcons
 import io.github.fowles.stochastic_strength.ui.strava.StravaExportButton
 import io.github.fowles.stochastic_strength.ui.strava.StravaExportState
@@ -48,10 +47,7 @@ fun SummaryScreen(
     onDone: () -> Unit,
     onBack: (() -> Unit)? = null,
     onExerciseTap: ((Long) -> Unit)? = null,
-    viewModel: SummaryViewModel = run {
-        val container = LocalAppContainer.current
-        viewModel { SummaryViewModel(container, sessionId) }
-    },
+    viewModel: SummaryViewModel = containerViewModel { SummaryViewModel(it, sessionId) },
 ) {
     val summary by viewModel.summary.collectAsStateWithLifecycle()
     val stravaState by viewModel.stravaState.collectAsStateWithLifecycle()

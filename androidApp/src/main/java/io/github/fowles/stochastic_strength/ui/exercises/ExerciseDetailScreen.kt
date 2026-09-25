@@ -42,7 +42,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.patrykandpatrick.vico.compose.cartesian.AutoScrollCondition
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.Scroll
@@ -72,7 +71,6 @@ import io.github.fowles.stochastic_strength.data.model.WeightUnit
 import io.github.fowles.stochastic_strength.data.model.WorkoutSet
 import io.github.fowles.stochastic_strength.domain.WeightFormatter
 import io.github.fowles.stochastic_strength.ui.ExerciseSetSection
-import io.github.fowles.stochastic_strength.ui.LocalAppContainer
 import io.github.fowles.stochastic_strength.ui.YoutubeFormCard
 import io.github.fowles.stochastic_strength.ui.components.BackTopAppBar
 import io.github.fowles.stochastic_strength.ui.components.LoadingBox
@@ -80,6 +78,7 @@ import io.github.fowles.stochastic_strength.ui.components.MONTH_DAY_FORMAT
 import io.github.fowles.stochastic_strength.ui.components.WEEKDAY_MONTH_DAY_FORMAT
 import io.github.fowles.stochastic_strength.ui.components.fixedChartRangeProvider
 import io.github.fowles.stochastic_strength.ui.components.paddedChartRangeProvider
+import io.github.fowles.stochastic_strength.ui.containerViewModel
 import io.github.fowles.stochastic_strength.ui.debug.components.formatLineMarkerLabel
 import io.github.fowles.stochastic_strength.ui.icons.AppIcons
 import io.github.fowles.stochastic_strength.ui.toSummarySet
@@ -93,9 +92,7 @@ fun ExerciseDetailScreen(
     onBack: () -> Unit,
     onDebugStats: () -> Unit,
 ) {
-    val container = LocalAppContainer.current
-    val viewModel: ExerciseDetailViewModel =
-        viewModel { ExerciseDetailViewModel(container, exerciseId) }
+    val viewModel: ExerciseDetailViewModel = containerViewModel { ExerciseDetailViewModel(it, exerciseId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val exercise = state.exercise
 

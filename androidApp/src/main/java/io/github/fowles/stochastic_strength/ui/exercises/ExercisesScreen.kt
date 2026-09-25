@@ -25,23 +25,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.fowles.stochastic_strength.data.model.Exercise
-import io.github.fowles.stochastic_strength.ui.LocalAppContainer
 import io.github.fowles.stochastic_strength.ui.components.BackTopAppBar
 import io.github.fowles.stochastic_strength.ui.components.ExerciseFilterChips
 import io.github.fowles.stochastic_strength.ui.components.Sparkline
 import io.github.fowles.stochastic_strength.ui.components.filterExercises
+import io.github.fowles.stochastic_strength.ui.containerViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExercisesScreen(
     onExerciseTap: (Long) -> Unit,
     onBack: () -> Unit,
-    viewModel: ExercisesViewModel = run {
-        val container = LocalAppContainer.current
-        viewModel { ExercisesViewModel(container) }
-    },
+    viewModel: ExercisesViewModel = containerViewModel { ExercisesViewModel(it) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val hurtMap by viewModel.hurtMap.collectAsStateWithLifecycle()
