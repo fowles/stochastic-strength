@@ -32,10 +32,3 @@ Only open work belongs here. Something decided, accepted or finished is not a to
   when a rest ends in the foreground (and when a rest is left, which also clears a stale one from a
   dead process — `RestAlarm.cancel()` removes only *pending* requests).
 
-## Sub-project 4 (from the 3a final review, 2026-09-25)
-
-- **`androidApp/build.gradle.kts` reads `STOCHASTIC_UPLOAD_*` properties with `.get()`**, so
-  configuring `:androidApp` fails outright on a machine with no release-signing properties set
-  (e.g. an Xcode build's Gradle framework phase on a fresh machine, which only needs `:ui`).
-  Default them or make the read lazy so `:androidApp` isn't required to configure cleanly for an
-  iOS-only build.

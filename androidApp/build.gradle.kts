@@ -3,6 +3,16 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// Release signing comes from ~/.gradle/gradle.properties. Without it the project still configures
+// (an iOS build's Gradle phase, a debug build), and only packaging a release fails, by name.
+val uploadSigning = listOf(
+    "STOCHASTIC_UPLOAD_STORE_FILE",
+    "STOCHASTIC_UPLOAD_STORE_PASSWORD",
+    "STOCHASTIC_UPLOAD_KEY_ALIAS",
+    "STOCHASTIC_UPLOAD_KEY_PASSWORD",
+).associateWith { providers.gradleProperty(it).orNull?.takeIf(String::isNotBlank) }
+val missingUploadSigning = uploadSigning.filterValues { it == null }.keys
+
 android {
     namespace = "io.github.fowles.stochastic_strength"
     compileSdk {
@@ -24,18 +34,19 @@ android {
     }
 
     signingConfigs {
-        create("release") {
-            storeFile = file(providers.gradleProperty("STOCHASTIC_UPLOAD_STORE_FILE").get())
-            storePassword =
-providers.gradleProperty("STOCHASTIC_UPLOAD_STORE_PASSWORD").get()
-            keyAlias = providers.gradleProperty("STOCHASTIC_UPLOAD_KEY_ALIAS").get()
-            keyPassword = providers.gradleProperty("STOCHASTIC_UPLOAD_KEY_PASSWORD").get()
+        if (missingUploadSigning.isEmpty()) {
+            create("release") {
+                storeFile = file(uploadSigning.getValue("STOCHASTIC_UPLOAD_STORE_FILE")!!)
+                storePassword = uploadSigning.getValue("STOCHASTIC_UPLOAD_STORE_PASSWORD")
+                keyAlias = uploadSigning.getValue("STOCHASTIC_UPLOAD_KEY_ALIAS")
+                keyPassword = uploadSigning.getValue("STOCHASTIC_UPLOAD_KEY_PASSWORD")
+            }
         }
     }
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("release")
+            if (missingUploadSigning.isEmpty()) signingConfig = signingConfigs.getByName("release")
             optimization {
                 enable = true
             }
@@ -52,6 +63,13 @@ providers.gradleProperty("STOCHASTIC_UPLOAD_STORE_PASSWORD").get()
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+}
+
+if (missingUploadSigning.isNotEmpty()) {
+    val message = "Release signing needs ${missingUploadSigning.joinToString()} (set them in ~/.gradle/gradle.properties)."
+    tasks.matching { it.name.startsWith("package") && it.name.contains("Release") }.configureEach {
+        doFirst { throw GradleException(message) }
     }
 }
 
