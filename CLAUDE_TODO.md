@@ -39,7 +39,3 @@ Only open work belongs here. Something decided, accepted or finished is not a to
   (e.g. an Xcode build's Gradle framework phase on a fresh machine, which only needs `:ui`).
   Default them or make the read lazy so `:androidApp` isn't required to configure cleanly for an
   iOS-only build.
-- **`iosApp/project.yml`'s `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` are literals that
-  duplicate `gradle.properties`** (`appVersionName`/`appVersionCode`) until sub-project 4 wires a
-  generated `Version.xcconfig` — see spec §1 and §6 amendment 3. Keep them in sync by hand until
-  then.

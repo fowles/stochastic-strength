@@ -2,6 +2,8 @@ name: StochasticStrength
 options:
   deploymentTarget:
     iOS: "26.0"
+  # Every xcodegen run writes a current Config/Version.xcconfig.
+  preGenCommand: scripts/write-version-xcconfig.sh
 configFiles:
   Debug: Config/Base.xcconfig
   Release: Config/Base.xcconfig
@@ -43,6 +45,10 @@ targets:
         MARKETING_VERSION: "$(SS_MARKETING_VERSION)"
         CURRENT_PROJECT_VERSION: "$(SS_CURRENT_PROJECT_VERSION)"
     preBuildScripts:
+      - name: Check version
+        basedOnDependencyAnalysis: false
+        script: |
+          "$SRCROOT/scripts/write-version-xcconfig.sh" --fail-if-changed
       - name: Build Kotlin framework
         basedOnDependencyAnalysis: false
         script: |
