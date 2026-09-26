@@ -3,6 +3,7 @@ package io.github.fowles.stochastic_strength.ui.home
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -129,7 +130,7 @@ private fun ReadyContent(
 }
 
 @Composable
-private fun ProfileSetupContent(
+internal fun ProfileSetupContent(
     onConfirm: (Sex, StrengthLevel, WeightUnit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -224,6 +225,8 @@ private fun ProfileSetupContent(
     }
 }
 
+private val SELECTABLE_BUTTON_PADDING = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+
 @Composable
 private fun SelectableButton(
     label: String,
@@ -231,12 +234,14 @@ private fun SelectableButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Three to a row: the default 24 dp side padding leaves "Intermediate" too little room at
+    // phone widths (it wrapped at 402 dp), so these buttons pad like chips.
     if (selected) {
-        Button(onClick = onClick, modifier = modifier) {
+        Button(onClick = onClick, modifier = modifier, contentPadding = SELECTABLE_BUTTON_PADDING) {
             Text(label, style = MaterialTheme.typography.labelSmall)
         }
     } else {
-        OutlinedButton(onClick = onClick, modifier = modifier) {
+        OutlinedButton(onClick = onClick, modifier = modifier, contentPadding = SELECTABLE_BUTTON_PADDING) {
             Text(label, style = MaterialTheme.typography.labelSmall)
         }
     }

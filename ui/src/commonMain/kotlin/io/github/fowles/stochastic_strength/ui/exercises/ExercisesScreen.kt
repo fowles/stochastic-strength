@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -21,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -76,7 +78,15 @@ fun ExercisesScreen(
 
             HorizontalDivider()
 
-            LazyColumn(modifier = Modifier.fillMaxSize()) {
+            // A new filter is a new list: start it at the top. Kept scroll would land mid-list
+            // by index, pinning a section header over rows already scrolled past (a lone "Back"
+            // header with nothing under it). Same filter keeps its scroll across navigation.
+            val listState = rememberSaveable(
+                state.selectedFilter,
+                state.selectedEquipmentFilter,
+                saver = LazyListState.Saver,
+            ) { LazyListState() }
+            LazyColumn(modifier = Modifier.fillMaxSize(), state = listState) {
                 if (recentExercises.isNotEmpty()) {
                     stickyHeader(key = "__recent__") { SectionHeaderBar("Recent") }
                     items(recentExercises, key = { "recent-${it.id}" }) { exercise ->
