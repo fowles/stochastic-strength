@@ -169,7 +169,7 @@ Discard → nothing in Health; kill mid-rest → notification still fires, relau
 
 ## 4. Sub-project 3c — Strava and backup
 
-**Strava.**
+**Strava.** (Deferred out of 3c by §6.25.)
 
 - `StravaCredentials(clientId, clientSecret, redirectUri)`; `StravaApiClient` drops its
   `REDIRECT_URI` constant. Android passes today's
@@ -217,7 +217,7 @@ Signing, a physical device, TestFlight and the provisioned HealthKit entitlement
 iPad, landscape, localization; `ASWebAuthenticationSession` unless the custom-scheme redirect fails;
 moving the workout controller into the container.
 
-## 6. Amendments found while planning/executing 3a and 3b
+## 6. Amendments found while planning/executing 3a, 3b and 3c
 
 1. `Logger` stays a `fun interface`, not a plain `interface`: `warn(tag, message, throwable =
    null)` has a default body that falls back to `info(tag, "$message: $throwable")`, so the
@@ -458,15 +458,19 @@ moving the workout controller into the container.
     return to the app. The real-OAuth Keychain round trip that amendment 6 (Task 4) assigned to 3c
     moves with it. Amendment 10's smoke test remains the Keychain's only in-app verification until then.
     This amendment does not redesign Strava.
-26. **Backup on iOS goes through FileKit 0.16 unchanged.** The saver is
+26. **Backup on iOS goes through FileKit 0.16 unchanged.** Per the FileKit 0.16 klib, the saver is
     `UIDocumentPickerViewController(forExportingURLs:)` over an empty temp placeholder, which FileKit
-    then deletes at the destination before our `writeString` creates the file. The picker opens
-    `public.json` in place. FileKit's `readString`/`writeString` start and stop security-scoped
-    access themselves. No Info.plist keys and no FileKit init are needed. The filename
-    (`stochastic-strength-backup.json`) and the Android MIME are unchanged. `IosBackupRoundTripTest`
-    (`core/src/iosTest`) covers `BackupManager` + the backup JSON on the iOS database, and passed on
-    its first run. **Sub-project 4 device check:** the Simulator does not enforce the app sandbox as
-    a device does, so export to and import from Files must be re-run on hardware.
+    then deletes at the destination before our `writeString` creates the file. Per the FileKit 0.16
+    klib, the picker opens `public.json` in place. FileKit's `readString`/`writeString` start and
+    stop security-scoped access themselves. No Info.plist keys and no FileKit init are needed. The
+    filename (`stochastic-strength-backup.json`) and the Android MIME are unchanged.
+    `IosBackupRoundTripTest` (`core/src/iosTest`) checks that a destructive import restores sessions,
+    sets and exercises (names and ids) exactly, that an additive import creates exercises/sessions
+    missing from the target database, and that the iOS `transaction {}` actual rolls back on an
+    exception, and passed on its first run. **Sub-project 4 device check:** the Simulator does not
+    enforce the app sandbox as a device does, so export to and import from Files must be re-run on
+    hardware; the Simulator pass held only one session, so hardware should also re-run with a
+    real-sized history.
 27. **3c backup Simulator pass (iPhone 17, iOS 26.5), 2026-09-25.** Every check passed on the
     unmodified build; no branch (A, B or C) fired, so Task 3 made no commit. About showed
     "Version 5.1 (build 51)", matching `gradle.properties`. Export wrote a non-empty
@@ -474,11 +478,12 @@ moving the workout controller into the container.
     History baseline (1 session); the snackbar read "History exported." Same-name re-export (R7)
     showed iOS's own "Replace Existing Items?" prompt (Replace / Keep Both / Stop, distinct from
     Android's silent SAF auto-suffix); Keep Both was chosen to preserve the restore point, giving
-    `stochastic-strength-backup 2.json`. Destructive import (Replace all) restored the deleted
-    session exactly, and its exercise chart rendered, confirming replayed derived state. Additive
-    import (Add) brought the deleted session back once ("Imported 1 sessions…") and was idempotent on
-    a second Add ("Imported 0 sessions…"). Both export and import cancel paths returned with no
-    snackbar, no crash and no leftover file. A backup exported by the Android app (Step 5a) — the
+    `stochastic-strength-backup 2.json`. Destructive import (Replace all) restored History to match
+    the baseline (count, date/time, exercise, location), and its exercise chart rendered, confirming
+    replayed derived state. Additive import (Add) brought the deleted session back once ("Imported 1
+    sessions…") and was idempotent on a second Add ("Imported 0 sessions…"). Both export and import
+    cancel paths returned with no snackbar, no crash and no new file in On My iPhone. A backup
+    exported by the Android app (Step 5a) — the
     emulator's already-installed release 5.1 (51) build, since `installDebug` hit
     `INSTALL_FAILED_UPDATE_INCOMPATIBLE` and nothing was uninstalled — imported on iOS both
     destructively and additively; its one bodyweight session (Diamond Push-Up, `ExerciseCoefficients`

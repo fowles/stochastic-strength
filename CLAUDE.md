@@ -54,8 +54,10 @@ Pure-domain tests, the backtest and JVM migration-helper tests live in `core/src
 Room-backed tests (DAO, repository, replay, controller, legacy migrations) live in
 `core/src/androidDeviceTest`; `core/src/iosTest` holds `IosDatabaseTest` (container on a temp-dir
 file DB: `start()` seeds and hands out the resumable id, and the seed survives a reopen) and
-`IosBackupRoundTripTest` (`BackupManager` export + destructive/additive import through the backup
-JSON on the same kind of file DB). Pure UI
+`IosBackupRoundTripTest` (`BackupManager` export, a destructive import checked against sessions,
+sets and exercises names/ids, an additive import checked for creating exercises/sessions missing
+from the target database, and a transaction-rollback-on-exception test for the iOS
+`transaction {}` actual, all through the backup JSON on the same kind of file DB). Pure UI
 tests live in `ui/src/commonTest` (run by `testAndroidHostTest` and by `iosSimulatorArm64Test`);
 Compose UI tests written against the common `runComposeUiTest` API live in `ui/src/uiTest` — not a
 Kotlin source set itself (a source set reached from both the default-hierarchy test tree and
@@ -63,7 +65,7 @@ Kotlin source set itself (a source set reached from both the default-hierarchy t
 plain directory added via `kotlin.srcDir` to both `androidDeviceTest` and `iosSimulatorArm64Test`,
 so `connectedAndroidDeviceTest` (emulator) and `:ui:iosSimulatorArm64Test` (iOS Simulator) each
 compile and run the same test sources. Room-backed ViewModel tests and the backup round-trip test
-live in `ui/src/androidDeviceTest`. `ui/src/iosTest` holds `StoredTokensDecodingTest` (the
+(`BackupRoundTripTest`) live in `ui/src/androidDeviceTest`. `ui/src/iosTest` holds `StoredTokensDecodingTest` (the
 Keychain itself is unreachable from an unsigned Kotlin/Native test executable — `SecItemAdd` fails
 `errSecNotAvailable` — so `KeychainTokenVault`'s JSON decode is pulled out into a pure function and
 tested that way), `BridgeLoggerTest`, and the iOS keep-alive decisions as pure functions:
@@ -128,7 +130,7 @@ App, `AppDelegate` calling `IosApp.shared.start(bridge:)`, `ComposeView` hosting
 to produce the static `StochasticStrengthKit` framework that `:ui` builds. All iOS platform logic
 is Kotlin, in `:ui` `iosMain` (`io.github.fowles.stochastic_strength.ios`: `IosApp`,
 `IosUiPlatform`, `IosLocationProvider`, `KeychainTokenVault`, `LoggingStravaNotifier`
-(Strava on iOS is deferred, spec §6.25: connect/export do not work there yet.),
+(Strava on iOS is deferred, spec §6.25: connect/export do not work there yet),
 `HealthWorkoutSession`, `HealthKitWorkout`, `WorkoutKeepAlive`, `Countdown`,
 `RestAlarmCollector`, `UserNotificationsRestAlarm`, `LiveActivity`, `StartupReconcile`) — Swift
 exists only where there is no ObjC API (`os.Logger`, ActivityKit, App Intents, the widget
