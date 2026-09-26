@@ -30,6 +30,8 @@ keystore.properties
 # XcodeGen output and Xcode build products (iosApp/project.yml is the source of truth)
 /iosApp/*.xcodeproj
 /iosApp/App/Info.plist
-/iosApp/App/StochasticStrength.entitlements
 /iosApp/LiveActivity/Info.plist
 /iosApp/build/
+# Per-machine signing (from Local.xcconfig.example) and the version generated from gradle.properties
+/iosApp/Config/Local.xcconfig
+/iosApp/Config/Version.xcconfig

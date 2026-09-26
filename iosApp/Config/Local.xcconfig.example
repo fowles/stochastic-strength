@@ -1,0 +1,10 @@
+// Copy to Local.xcconfig (gitignored) to build for a device. Find your team id in Xcode →
+// Settings → Accounts → (your Apple ID) → the team's "Team ID", or in the Apple Developer portal.
+
+SS_DEVELOPMENT_TEAM = ABCDE12345
+SS_CODE_SIGN_STYLE = Automatic
+SS_CODE_SIGN_IDENTITY = Apple Development
+
+// Free Apple ID (Personal Team) only: it cannot provision time-sensitive notifications.
+// Delete this line once the team is a paid Apple Developer Program membership.
+SS_ENTITLEMENTS = PersonalTeam

@@ -1,0 +1,18 @@
+// Signing and version for both targets. project.yml's target settings read these SS_* variables,
+// so nothing XcodeGen presets can shadow them. Defaults sign "to run locally": Simulator only.
+// A device build needs Local.xcconfig (copy Local.xcconfig.example).
+
+SS_CODE_SIGN_IDENTITY = -
+SS_CODE_SIGN_STYLE = Manual
+SS_DEVELOPMENT_TEAM =
+// Full = HealthKit + time-sensitive notifications; PersonalTeam = HealthKit only (a free
+// Apple ID cannot provision time-sensitive notifications).
+SS_ENTITLEMENTS = Full
+
+// Overwritten by Version.xcconfig, which scripts/write-version-xcconfig.sh generates from
+// gradle.properties; these only show a build that never ran xcodegen.
+SS_MARKETING_VERSION = 0
+SS_CURRENT_PROJECT_VERSION = 0
+
+#include? "Version.xcconfig"
+#include? "Local.xcconfig"
