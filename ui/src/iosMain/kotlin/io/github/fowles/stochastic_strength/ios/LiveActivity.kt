@@ -79,7 +79,7 @@ internal fun liveActivityContent(state: WorkoutNotificationState, nowMs: Long): 
         }
     }
     is WorkoutNotificationState.Resting -> LiveActivityContent(
-        LiveActivityKind.Rest, "Resting", state.upNextLabel, countdownEnd(nowMs, state.secondsRemaining),
+        LiveActivityKind.Rest, "Resting", state.upNextLabel, state.endsAtMs,
         listOf(LiveActivityButton(LiveActivityButtons.SKIP_REST, "Skip")),
     )
 }

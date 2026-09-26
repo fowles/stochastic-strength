@@ -59,6 +59,7 @@ class WorkoutSessionController(
     private val scope: CoroutineScope,
     private val onVibrate: () -> Unit = {},
     private val timedSetSeconds: Int = TimedSet.DURATION_SECONDS,
+    private val clock: () -> Long = ::nowMs,
 ) {
 
     private val _state = MutableStateFlow<WorkoutState>(WorkoutState.Loading)
@@ -194,7 +195,8 @@ class WorkoutSessionController(
 
         val last = saved.loggedSets.filter { it.completedAt != null }.maxByOrNull { it.completedAt!! }
         val lastIndex = last?.let { l -> plan.exercises.indexOfFirst { it.exercise.id == l.exerciseId } } ?: -1
-        val restLeft = last?.completedAt?.let { ((it + REST_SECONDS * 1000L - nowMs()) / 1000L).toInt() } ?: 0
+        val restEndsAt = last?.completedAt?.let { it + REST_SECONDS * 1000L }
+        val restLeft = restEndsAt?.let(::secondsUntil) ?: 0
         if (last != null && lastIndex >= 0 && restLeft > 0) {
             // Undo stays available: the row id and its starting weight are on disk. A resumed HURT has
             // no captured hurt-state row, so its Undo leaves HURT in place — the cautious direction.
@@ -204,6 +206,7 @@ class WorkoutSessionController(
                 completedSetIndex = last.setNumber - 1,
                 sessionId = sessionId,
                 secondsRemaining = restLeft.coerceAtMost(REST_SECONDS),
+                restEndsAtMs = restEndsAt!!,
                 lastFeedback = last.feedback,
                 weightAtSetStart = last.targetWeight,
                 currentSetRowId = last.id,
@@ -253,7 +256,7 @@ class WorkoutSessionController(
         if (_state.value !is WorkoutState.PlanPreview) return
         val lastCompleted = database.workoutSessionDao().getRecentCompletedSessions(limit = 1)
             .firstOrNull()?.endTime ?: return
-        val weeks = DetrainingModel.weeksOff(lastCompleted, nowMs())
+        val weeks = DetrainingModel.weeksOff(lastCompleted, clock())
         if (!DetrainingModel.qualifies(weeks)) return
         // The delta this method owns is the notice alone. initializeSession kicks off the count
         // slider's async grow loop just before calling this, so a plan snapshot taken before the
@@ -284,7 +287,7 @@ class WorkoutSessionController(
         val preview = _state.value as? WorkoutState.PlanPreview ?: return
         if (preview.plan.exercises.isEmpty()) return
         launchOnce {
-            val now = nowMs()
+            val now = clock()
             val sessionId = database.workoutSessionDao().insert(
                 WorkoutSession(startTime = now, locationId = sessionLocationId)
             )
@@ -647,6 +650,7 @@ class WorkoutSessionController(
                 SetFeedback.RIR_0_1, SetFeedback.RIR_2_4, SetFeedback.RIR_5_PLUS -> planned.sessionReps
                 SetFeedback.TOO_HARD, SetFeedback.HURT -> null
             }
+            val completedAt = clock()
             val rowId = database.workoutSetDao().insert(
                 WorkoutSet(
                     sessionId = current.sessionId,
@@ -657,7 +661,7 @@ class WorkoutSessionController(
                     circuitId = planned.circuitId,
                     actualReps = initialActualReps,
                     feedback = feedback,
-                    completedAt = nowMs(),
+                    completedAt = completedAt,
                     durationSeconds = TimedSet.elapsedSeconds(
                         isTimed = planned.exercise.isTimed,
                         secondsRemaining = current.timerSecondsRemaining,
@@ -673,7 +677,7 @@ class WorkoutSessionController(
                     ExerciseHurtState(
                         exerciseId = planned.exercise.id,
                         isHurt = true,
-                        asOf = nowMs(),
+                        asOf = clock(),
                     )
                 )
                 HurtUndo(planned.exercise.id, previousRow)
@@ -688,6 +692,7 @@ class WorkoutSessionController(
                 completedSetIndex = completedSetIndex,
                 sessionId = current.sessionId,
                 secondsRemaining = REST_SECONDS,
+                restEndsAtMs = completedAt + REST_SECONDS * 1000L,
                 lastFeedback = feedback,
                 weightAtSetStart = current.plannedExercise.sessionWeight,
                 currentSetRowId = rowId,
@@ -963,6 +968,7 @@ class WorkoutSessionController(
             completedSetIndex = current.setIndex,
             sessionId = current.sessionId,
             secondsRemaining = REST_SECONDS,
+            restEndsAtMs = clock() + REST_SECONDS * 1000L,
             lastFeedback = null,
             weightAtSetStart = current.plannedExercise.sessionWeight,
             currentSetRowId = NO_ROW,
@@ -992,17 +998,22 @@ class WorkoutSessionController(
         restTimerJob?.cancel()
         restTimerJob = scope.launch {
             while (true) {
-                delay(1000)
+                // Sub-second ticks so the displayed second never skips; state changes once a second.
+                delay(REST_TICK_MS)
                 val current = _state.value as? WorkoutState.Resting ?: return@launch
-                if (current.secondsRemaining <= 1) {
+                val left = secondsUntil(current.restEndsAtMs)
+                if (left <= 0) {
                     onVibrate()
                     advanceAfterRest()
                     return@launch
                 }
-                setState(current.copy(secondsRemaining = current.secondsRemaining - 1))
+                if (left != current.secondsRemaining) setState(current.copy(secondsRemaining = left))
             }
         }
     }
+
+    /** Whole seconds until [endMs], rounded up: 89.2 s left shows as 90 until it is really 89. */
+    private fun secondsUntil(endMs: Long): Int = ((endMs - clock() + 999) / 1000).toInt().coerceAtLeast(0)
 
     /** Muscles of the exercise the upcoming rest precedes; null when the rest is the workout's last. */
     private fun upcomingMusclesAfterRest(plan: WorkoutPlan, done: Map<Long, Int>): Set<MuscleGroup>? {
@@ -1029,7 +1040,7 @@ class WorkoutSessionController(
             ?: finishWorkout(current.sessionId)
     }
 
-    private fun finishWorkout(sessionId: Long, endTime: Long = nowMs()) {
+    private fun finishWorkout(sessionId: Long, endTime: Long = clock()) {
         scope.launch {
             val startTime = database.workoutSessionDao().getById(sessionId)?.startTime ?: endTime
             repository.closeSession(sessionId, endTime)
@@ -1124,6 +1135,7 @@ class WorkoutSessionController(
                 secondsRemaining = state.secondsRemaining,
                 progressMax = REST_SECONDS,
                 upNextLabel = upNextLabel,
+                endsAtMs = state.restEndsAtMs,
             )
         }
         is WorkoutState.Done, is WorkoutState.PlanPreview, WorkoutState.Loading -> null
@@ -1132,5 +1144,6 @@ class WorkoutSessionController(
     companion object {
         const val REST_SECONDS = DurationCalculator.REST_SECONDS
         const val NO_ROW = -1L
+        private const val REST_TICK_MS = 250L
     }
 }

@@ -17,13 +17,6 @@ Only open work belongs here. Something decided, accepted or finished is not a to
 
 ## iOS keep-alive (from 3b, 2026-09-25)
 
-- **A suspended mid-rest ticker schedules a second, late `rest-over`.** If the process is suspended
-  mid-rest with no HealthKit session running (e.g. Health access denied), the controller's
-  `delay(1000)` rest ticker stalls; on return `now + secondsRemaining` has shifted by more than
-  `COUNTDOWN_TOLERANCE_MS`, so `RestAlarmCollector` schedules a second `rest-over` at the later time
-  (hidden in the foreground, but it fires if the user leaves the app again), and the Live Activity's
-  end date jumps with it. Fix: give `Resting` a wall-clock rest end in `:core` and derive the
-  remaining seconds from it, so the ticker can stall without moving the end.
 - **A `rest-over` delivered while the app is in the foreground still lands in the lock-screen /
   Notification Center list.** `ForegroundNotificationPolicy` answers `willPresent` with no options,
   which hides the banner (seen in the 3b Simulator pass), but the delivered alert was later listed on

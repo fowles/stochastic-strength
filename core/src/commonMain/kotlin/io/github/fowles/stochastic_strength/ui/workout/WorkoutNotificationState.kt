@@ -24,5 +24,7 @@ sealed interface WorkoutNotificationState {
         val secondsRemaining: Int,
         val progressMax: Int,
         val upNextLabel: String,
+        /** When the rest ends, epoch ms — the same instant on every tick of one rest. */
+        val endsAtMs: Long,
     ) : WorkoutNotificationState
 }

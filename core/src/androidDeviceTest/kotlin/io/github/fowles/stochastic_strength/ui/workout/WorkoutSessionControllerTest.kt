@@ -237,6 +237,8 @@ class WorkoutSessionControllerTest {
         // Routes every Room suspend DAO call through this executor instead of Room's default pool —
         // lets a test gate a specific call deterministically (see GatedDbExecutor).
         queryExecutor: Executor? = null,
+        // The controller's wall clock. Before locationSetup: callers pass that as a trailing lambda.
+        clock: () -> Long = { System.currentTimeMillis() },
         // Runs once the exercises exist; returns the location to start the session at.
         locationSetup: (suspend (AppDatabase, WorkoutRepository) -> Long)? = null,
     ): PreviewFixture {
@@ -267,7 +269,7 @@ class WorkoutSessionControllerTest {
             )
         }
         val locationId = locationSetup?.invoke(freshDb, freshRepo)
-        val c = WorkoutSessionController(freshDb, freshRepo, WorkoutSessionBus(), scope)
+        val c = WorkoutSessionController(freshDb, freshRepo, WorkoutSessionBus(), scope, clock = clock)
         c.initializeSession(
             locationId = locationId, locationName = null,
             preferredExerciseCount = count, preferredRepMin = 5, preferredRepMax = 10,
@@ -2047,17 +2049,78 @@ class WorkoutSessionControllerTest {
     }
 
     /** A second controller over the same database — what a relaunched process builds. */
-    private suspend fun relaunch(f: PreviewFixture, sessionId: Long): WorkoutSessionController {
-        val c = WorkoutSessionController(f.db, f.repo, WorkoutSessionBus(), scope)
+    private suspend fun relaunch(
+        f: PreviewFixture, sessionId: Long, clock: () -> Long = { System.currentTimeMillis() },
+    ): WorkoutSessionController {
+        val c = WorkoutSessionController(f.db, f.repo, WorkoutSessionBus(), scope, clock = clock)
         assertTrue(c.resumeSession(sessionId, WeightUnit.KG))
         return c
     }
 
-    private suspend fun startedFixture(count: Int): Pair<PreviewFixture, Long> {
-        val f = previewFixture(count = count)
+    private suspend fun startedFixture(
+        count: Int, clock: () -> Long = { System.currentTimeMillis() },
+    ): Pair<PreviewFixture, Long> {
+        val f = previewFixture(count = count, clock = clock)
         f.controller.startFirstExercise()
         val s = awaitActive(f.controller)
         return f to s.sessionId
+    }
+
+    /** A clock the test moves by hand: the controller reads time only through it. */
+    private class FakeClock(@Volatile var nowMs: Long = System.currentTimeMillis()) {
+        fun advance(ms: Long) { nowMs += ms }
+    }
+
+    private suspend fun awaitRest(
+        c: WorkoutSessionController, timeoutMs: Long = 3000,
+        predicate: (WorkoutState.Resting) -> Boolean,
+    ): WorkoutState.Resting {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            val s = c.state.value
+            if (s is WorkoutState.Resting && predicate(s)) return s
+            delay(20)
+        }
+        error("No matching Resting; was ${c.state.value}")
+    }
+
+    @Test
+    fun rest_endsAtTheLoggedSetsTimePlusTheRest() = runBlocking {
+        val clock = FakeClock()
+        val (f, sessionId) = startedFixture(count = 1, clock = clock::nowMs)
+        performSet(f.controller)
+        val rest = f.controller.state.value as WorkoutState.Resting
+        val completedAt = f.db.workoutSetDao().getSetsForSession(sessionId).mapNotNull { it.completedAt }.max()
+        assertEquals(completedAt + WorkoutSessionController.REST_SECONDS * 1000L, rest.restEndsAtMs)
+        assertEquals(WorkoutSessionController.REST_SECONDS, rest.secondsRemaining)
+    }
+
+    @Test
+    fun aStalledTicker_catchesUp_withoutMovingTheRestEnd() = runBlocking<Unit> {
+        val clock = FakeClock()
+        val (f, _) = startedFixture(count = 1, clock = clock::nowMs)
+        performSet(f.controller)
+        val rest = f.controller.state.value as WorkoutState.Resting
+        // The process was suspended for a minute: the ticker missed ~60 ticks.
+        clock.advance(60_000)
+        val caughtUp = awaitRest(f.controller) { it.secondsRemaining == WorkoutSessionController.REST_SECONDS - 60 }
+        assertEquals(rest.restEndsAtMs, caughtUp.restEndsAtMs)
+        clock.advance(30_000)
+        awaitActive(f.controller, timeoutMs = 3000)
+    }
+
+    @Test
+    fun resume_midRest_endsAtTheLoggedSetPlusTheRest() = runBlocking {
+        val clock = FakeClock()
+        val (f, sessionId) = startedFixture(count = 2, clock = clock::nowMs)
+        performSet(f.controller)
+        awaitSavedPlan(f.repo, sessionId)
+        val completedAt = f.db.workoutSetDao().getSetsForSession(sessionId).mapNotNull { it.completedAt }.max()
+        clock.advance(30_500)
+        val c = relaunch(f, sessionId, clock = clock::nowMs)
+        val rest = c.state.value as WorkoutState.Resting
+        assertEquals(completedAt + WorkoutSessionController.REST_SECONDS * 1000L, rest.restEndsAtMs)
+        assertEquals(60, rest.secondsRemaining)   // ceil(59.5 s)
     }
 
     @Test

@@ -10,7 +10,7 @@ import kotlin.test.assertNull
 
 class LiveActivityContentTest {
     private val now = 1_000_000L
-    private val rest = WorkoutNotificationState.Resting(secondsRemaining = 90, progressMax = 90, upNextLabel = "Next: Set 2 · Bench")
+    private val rest = WorkoutNotificationState.Resting(secondsRemaining = 90, progressMax = 90, upNextLabel = "Next: Set 2 · Bench", endsAtMs = now + 90_000)
     private val set = WorkoutNotificationState.ActiveSet(exerciseName = "Bench", weightLabel = "100 kg", repsLabel = "5 reps", setLabel = "Set 1 of 3")
 
     @Test
@@ -77,7 +77,13 @@ class LiveActivityContentTest {
     @Test
     fun aNewRestUpdates() {
         val shown = liveActivityContent(rest, now)
-        assertEquals(LiveActivityStep.Update(liveActivityContent(rest, now + 30_000)), liveActivityStep(shown, rest, now + 30_000))
+        val next = rest.copy(endsAtMs = now + 120_000)
+        assertEquals(LiveActivityStep.Update(liveActivityContent(next, now + 30_000)), liveActivityStep(shown, next, now + 30_000))
+    }
+
+    @Test
+    fun aRestShowsItsCarriedEndWhateverTheTickTime() {
+        assertEquals(now + 90_000, liveActivityContent(rest.copy(secondsRemaining = 50), now + 45_000).countdownEndEpochMs)
     }
 
     @Test

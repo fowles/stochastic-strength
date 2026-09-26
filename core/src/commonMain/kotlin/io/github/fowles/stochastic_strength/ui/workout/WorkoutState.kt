@@ -47,6 +47,9 @@ sealed interface WorkoutState {
         val completedSetIndex: Int,
         val sessionId: Long,
         val secondsRemaining: Int,
+        /** When the rest ends, epoch ms. [secondsRemaining] is derived from it each tick, so a
+         * ticker that stalls (a suspended process) catches up instead of moving the end. */
+        val restEndsAtMs: Long,
         val lastFeedback: SetFeedback?,
         val weightReductionApplied: Boolean = false,
         val weightAtSetStart: Float,

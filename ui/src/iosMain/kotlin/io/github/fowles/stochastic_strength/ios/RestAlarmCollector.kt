@@ -2,7 +2,6 @@ package io.github.fowles.stochastic_strength.ios
 
 import io.github.fowles.stochastic_strength.ui.workout.WorkoutNotificationState
 import io.github.fowles.stochastic_strength.ui.workout.WorkoutSessionBus
-import io.github.fowles.stochastic_strength.util.nowMs
 
 /** The one pending rest notification's identifier: a new rest replaces it, leaving a rest cancels it. */
 internal const val REST_OVER_ID = "rest-over"
@@ -23,13 +22,12 @@ internal sealed interface RestAlarmStep {
  * Entering a rest schedules its end; the same rest ticking changes nothing; a new rest replaces
  * it; leaving the rest for any reason (skip, undo, rest over, Save, Discard) cancels it.
  */
-internal fun restAlarmStep(scheduledFireAtMs: Long?, state: WorkoutNotificationState?, nowMs: Long): RestAlarmStep {
+internal fun restAlarmStep(scheduledFireAtMs: Long?, state: WorkoutNotificationState?): RestAlarmStep {
     if (state !is WorkoutNotificationState.Resting) {
         return if (scheduledFireAtMs != null) RestAlarmStep.Cancel else RestAlarmStep.None
     }
-    val fireAt = countdownEnd(nowMs, state.secondsRemaining)
-    return if (sameCountdown(scheduledFireAtMs, fireAt)) RestAlarmStep.None
-    else RestAlarmStep.Schedule(fireAt, state.upNextLabel)
+    return if (scheduledFireAtMs == state.endsAtMs) RestAlarmStep.None
+    else RestAlarmStep.Schedule(state.endsAtMs, state.upNextLabel)
 }
 
 /** In the foreground the in-app haptic marks the rest's end, so the rest alarm stays hidden. */
@@ -40,7 +38,7 @@ internal class RestAlarmCollector(private val bus: WorkoutSessionBus, private va
     suspend fun run() {
         var scheduled: Long? = null
         bus.notificationState.collect { state ->
-            when (val step = restAlarmStep(scheduled, state, nowMs())) {
+            when (val step = restAlarmStep(scheduled, state)) {
                 is RestAlarmStep.Schedule -> {
                     alarm.schedule(step.fireAtEpochMs, step.body)
                     scheduled = step.fireAtEpochMs
