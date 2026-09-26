@@ -80,7 +80,7 @@ CLAUDE.md, this plan (Task 4)
 
 **Interfaces:** none (docs only).
 
-- [ ] **Step 1: Append to §6**, after item 24:
+- [x] **Step 1: Append to §6**, after item 24:
 
 ```markdown
 25. **3c is split; the Strava half is deferred (user decision, 2026-09-25).** 3c's plan
@@ -97,8 +97,8 @@ CLAUDE.md, this plan (Task 4)
     This amendment does not redesign Strava.
 ```
 
-- [ ] **Step 2: Gates.** Docs only: run `jj st` (only the spec changed). No build is needed.
-- [ ] **Step 3: Commit**
+- [x] **Step 2: Gates.** Docs only: run `jj st` (only the spec changed). No build is needed.
+- [x] **Step 3: Commit**
 
 ```bash
 jj commit -m "docs(spec): defer the Strava half of iOS sub-project 3c
@@ -119,7 +119,7 @@ Closes R1. This is a characterization test: it is expected to pass on the first 
 - Consumes (all existing): `buildAppDatabase(path: String): AppDatabase` (`:core` iosMain `data/IosDatabase.kt`); `WorkoutRepository(db)`; `WorkoutRepository.deleteSession(sessionId: Long)`; `BackupManager(db, repository)` with `export(): WorkoutBackup`, `importDestructive(WorkoutBackup)`, `importAdditive(WorkoutBackup): AdditiveResult`; `BackupJsonBuilder.build(WorkoutBackup): String`; `BackupJsonParser.parse(String): WorkoutBackup`.
 - Produces: nothing new for later tasks.
 
-- [ ] **Step 1: Write the test**
+- [x] **Step 1: Write the test**
 
 ```kotlin
 package io.github.fowles.stochastic_strength.domain.backup
@@ -211,7 +211,7 @@ class IosBackupRoundTripTest {
 }
 ```
 
-- [ ] **Step 2: Run it**
+- [x] **Step 2: Run it**
 
 Run: `export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" && ./gradlew :core:iosSimulatorArm64Test --tests "*IosBackupRoundTripTest"`
 Expected: PASS (2 tests). Also check the task report shows 2 tests *ran*, not 0. The `--tests` filter on a native test task matches class names, so `*IosBackupRoundTripTest` must match.
@@ -219,8 +219,8 @@ Expected: PASS (2 tests). Also check the task report shows 2 tests *ran*, not 0.
 If it fails to **compile** on a model constructor (a parameter renamed since `BackupRoundTripTest` was written), fix the call to match `core/src/commonMain/.../data/model/`. That is a test typo, not a finding.
 If an **assertion or exception** fails: stop and use superpowers:systematic-debugging. The fix lands in `:core` commonMain or iosMain in this task, with the root cause stated in the commit message, and Task 4 records it as a §6 finding. Do not weaken the assertions.
 
-- [ ] **Step 3: Gates** (Global Constraints list, plus the Xcode build).
-- [ ] **Step 4: Commit**
+- [x] **Step 3: Gates** (Global Constraints list, plus the Xcode build).
+- [x] **Step 4: Commit**
 
 ```bash
 jj commit -m "test(ios): backup export + destructive/additive import round trip over the iOS database
@@ -243,7 +243,7 @@ Covers R2–R4, R6, R7 and R9, plus spec §4's non-Strava pass items: backup exp
   Branch B `internal expect val shareBackup: (suspend (String) -> Unit)?` and `HistoryViewModel.exportViaShare()`,
   Branch C `internal expect val backupPickerExtensions: List<String>?`.
 
-- [ ] **Step 1: Build and launch over the existing install**
+- [x] **Step 1: Build and launch over the existing install**
 
 ```bash
 cd /Users/mfk/dev/stochastic-strength/iosApp && xcodegen && xcodebuild -project StochasticStrength.xcodeproj -scheme StochasticStrength -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.5' -derivedDataPath build/DerivedData build
@@ -251,10 +251,10 @@ cd /Users/mfk/dev/stochastic-strength/iosApp && xcodegen && xcodebuild -project 
 
 Then `control attach`, start the log stream (Global Constraints), and `control launch` with `app_path = iosApp/build/DerivedData/Build/Products/Debug-iphonesimulator/StochasticStrength.app`. **No `simctl uninstall`.** If the app lands in a resumed workout, finish it with End workout… → Save, so History has a stable set to compare against.
 
-- [ ] **Step 2: Baseline.** Home → History. Screenshot it, and write down the session count and the newest session's date and time. If History is empty, log one short workout first (one set, End workout… → Save): an empty backup proves nothing. Then do the version check: Home → About should show "Version 5.1 (build 51)", matching `gradle.properties`'s `appVersionName=5.1` / `appVersionCode=51`. To show the value comes from `gradle.properties` and not `project.yml`'s literal `MARKETING_VERSION`, also run
+- [x] **Step 2: Baseline.** Home → History. Screenshot it, and write down the session count and the newest session's date and time. If History is empty, log one short workout first (one set, End workout… → Save): an empty backup proves nothing. Then do the version check: Home → About should show "Version 5.1 (build 51)", matching `gradle.properties`'s `appVersionName=5.1` / `appVersionCode=51`. To show the value comes from `gradle.properties` and not `project.yml`'s literal `MARKETING_VERSION`, also run
   `grep -n 'VERSION' ui/build/generated/iosBuildConfig/kotlin/io/github/fowles/stochastic_strength/ios/IosBuildConfig.kt`: it shows the same two values, and `IosUiPlatform` reads `IosBuildConfig.VERSION_NAME`/`VERSION_CODE`.
 
-- [ ] **Step 3: Export (the restore point).** History ⋮ → **Export history**. The export sheet should appear with the name `stochastic-strength-backup.json`. Choose **On My iPhone** (top level) → Save/Move. (R6: if taps don't reach the sheet, ask the user in chat to make exactly those taps in the Simulator window, then continue.) Expected: the snackbar reads **"History exported."**, then on the host:
+- [x] **Step 3: Export (the restore point).** History ⋮ → **Export history**. The export sheet should appear with the name `stochastic-strength-backup.json`. Choose **On My iPhone** (top level) → Save/Move. (R6: if taps don't reach the sheet, ask the user in chat to make exactly those taps in the Simulator window, then continue.) Expected: the snackbar reads **"History exported."**, then on the host:
 
 ```bash
 F="$(find "$(xcrun simctl get_app_container booted com.apple.DocumentsApp groups | awk '/FileProvider.LocalStorage/ {print $2}')" -name 'stochastic-strength-backup.json' | head -1)"
@@ -267,14 +267,14 @@ cp "$F" "<your scratchpad dir>/restore-point.json"
   - Sheet works, but the snackbar reads "Export failed: …" or the file is 0 bytes or missing → **Branch B**, then redo this step via the share sheet.
   - Export a second time to the same place and record R7's behaviour (Replace prompt, or a `… 2.json`). If a second file appears, the later import steps use the **first** file.
 
-- [ ] **Step 4: Destructive import.** First make History differ from the restore point: delete the newest session (its trash icon, "Delete session" → Delete) and note the count. Then ⋮ → **Import history**. The picker should open with `stochastic-strength-backup.json` selectable under On My iPhone. Pick it → **Replace all**. Expected: snackbar **"History replaced."**; History's count and newest session match Step 2; open that session's exercise from Exercises and its chart renders (derived state replayed).
+- [x] **Step 4: Destructive import.** First make History differ from the restore point: delete the newest session (its trash icon, "Delete session" → Delete) and note the count. Then ⋮ → **Import history**. The picker should open with `stochastic-strength-backup.json` selectable under On My iPhone. Pick it → **Replace all**. Expected: snackbar **"History replaced."**; History's count and newest session match Step 2; open that session's exercise from Exercises and its chart renders (derived state replayed).
   - `.json` file shown greyed out / unselectable → **Branch C**, then redo this step.
   - Snackbar "Import failed: …" mentioning permission or "couldn't be opened" → security-scoped read failed (R5's cousin). Capture the log stream, stop, and use superpowers:systematic-debugging. No pre-written fix: FileKit already wraps reads in scoped access, so this would be new information.
 
-- [ ] **Step 5: Additive import and idempotence.** Delete the newest session again. ⋮ → Import history → the same file → **Add**. Expected snackbar: "Imported 1 sessions (0 new exercises, 0 sets skipped, 0 saved workouts)." History matches Step 2 again. Repeat Import → Add with the same file: expected "Imported 0 sessions (…)", and History is unchanged.
+- [x] **Step 5: Additive import and idempotence.** Delete the newest session again. ⋮ → Import history → the same file → **Add**. Expected snackbar: "Imported 1 sessions (0 new exercises, 0 sets skipped, 0 saved workouts)." History matches Step 2 again. Repeat Import → Add with the same file: expected "Imported 0 sessions (…)", and History is unchanged.
   Cancel paths (R9): open Export and dismiss the sheet (Cancel), then open Import and dismiss the picker. Expected: no snackbar, no crash, History unchanged.
 
-- [ ] **Step 5a: Import a backup exported by the Android app (the phone-switch case; user-requested 2026-09-25).**
+- [x] **Step 5a: Import a backup exported by the Android app (the phone-switch case; user-requested 2026-09-25).**
   1. Android side, on the running emulator (`adb devices` must list one; if none, start the AVD from `emulator -list-avds` in the background and wait for `adb wait-for-device` + `sys.boot_completed`). Build and install over the existing install: `./gradlew :androidApp:installDebug` (**never** `adb uninstall`, `pm clear` or a wipe; the emulator's data is treated as a user's too). Launch with `adb shell monkey -p io.github.fowles.stochastic_strength -c android.intent.category.LAUNCHER 1`. Drive the UI with `adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml <scratchpad>` to find bounds, `adb shell input tap X Y` to tap, and `adb exec-out screencap -p > <scratchpad>/a-N.png` to check. Home → History (if History is empty, log one short workout and Save first) → ⋮ → **Export history** → in the system save dialog pick **Downloads** → Save. Expected snackbar "History exported.".
   2. `adb shell ls -l /sdcard/Download/ | grep stochastic-strength-backup`, then `adb pull` the newest one to `<scratchpad>/android-backup.json`. `jq '{format, formatVersion, dbVersion, sessions: (.tables.workoutSessions | length), sets: (.tables.workoutSets | length)}'` on it: `dbVersion` 22, `sessions` > 0. Record the counts and the newest session's `startTime`.
   3. Put it in the iOS Simulator's Files, as `stochastic-strength-backup-android.json` (a new name, so it never touches the restore point): copy it into the "On My iPhone" directory found by the Global Constraints `find` (the directory holding `stochastic-strength-backup.json`). Adding a new file there is the one sanctioned host write; never modify or delete existing files. If Files doesn't show it (check in the picker), fall back to asking the user in chat to drag `<scratchpad>/android-backup.json` onto the Simulator window and save it to On My iPhone.
@@ -282,9 +282,9 @@ cp "$F" "<your scratchpad dir>/restore-point.json"
   5. Restore: Import → the Step 3 restore point `stochastic-strength-backup.json` → **Replace all**. History matches Step 2 again. (Step 6 confirms.)
   - Any "Import failed: …" here that Steps 4–5 didn't show is a cross-platform format bug: capture the message and the log stream, stop, and use superpowers:systematic-debugging (fix in `:core` `domain/backup/`, with a regression test in `IosBackupRoundTripTest` built from the offending JSON shape, never from the user's file).
 
-- [ ] **Step 6: End state.** History matches Step 2 (count and newest session). If it doesn't, Import → **Replace all** from the restore-point file restores it. Record that you did.
+- [x] **Step 6: End state.** History matches Step 2 (count and newest session). If it doesn't, Import → **Replace all** from the restore-point file restores it. Record that you did.
 
-- [ ] **Step 7: If any branch fired**, run the full Global Constraints gates, including the compose-report diff for `HistoryScreen.kt`, then redo Steps 3–6 from the start on the fixed build (built and launched as in Step 1, no uninstall). Then commit the branch's files only:
+- [x] **Step 7: If any branch fired**, run the full Global Constraints gates, including the compose-report diff for `HistoryScreen.kt`, then redo Steps 3–6 from the start on the fixed build (built and launched as in Step 1, no uninstall). Then commit the branch's files only:
 
 ```bash
 jj commit -m "fix(ios): <branch A/B/C one-line summary> so History export/import works on iOS
@@ -295,6 +295,8 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
   If no branch fired, there is nothing to commit in this task.
 
 #### Branch A: explicit presenter (only if Step 3 shows "No active view controller")
+
+Not needed: "No active view controller" did not occur in the pass.
 
 `ui/src/commonMain/kotlin/io/github/fowles/stochastic_strength/ui/history/BackupPlatform.kt` (create; if Branch B/C already created it, add only the `expect` line):
 
@@ -352,6 +354,8 @@ In `HistoryScreen.kt`, both launchers take it:
 Reading it at composition is fine: the root controller is created once per process and never replaced. Drop the now-unused `FileKitDialogSettings` import from `HistoryScreen.kt` if nothing else uses it.
 
 #### Branch B: share-sheet export on iOS (only if the export write fails or leaves 0 bytes)
+
+Not needed: the export write did not fail and the file was not 0 bytes in the pass.
 
 `BackupPlatform.kt` (commonMain; create or extend):
 
@@ -433,6 +437,8 @@ Redo Step 3 via the share sheet: **Save to Files** → On My iPhone → Save. Th
 
 #### Branch C: unfiltered picker on iOS (only if the `.json` file is greyed out)
 
+Not needed: the `.json` file was not greyed out in the pass.
+
 `BackupPlatform.kt` (commonMain; create or extend):
 
 ```kotlin
@@ -461,7 +467,7 @@ Redo Step 4; also pick a non-JSON file once (any file in the picker, e.g. a scre
 **Files:**
 - Modify: `CLAUDE.md`, `docs/superpowers/specs/2026-09-25-ios-app-design.md` (§6 items 26–27), this plan (checkboxes)
 
-- [ ] **Step 1: Spec amendments.** Append to §6:
+- [x] **Step 1: Spec amendments.** Append to §6:
 
 ```markdown
 26. **Backup on iOS goes through FileKit 0.16 unchanged** <or: "…with <branch> (<one line>)">.
@@ -483,12 +489,12 @@ Redo Step 4; also pick a non-JSON file once (any file in the picker, e.g. a scre
 
   Replace every `<…>` with the observed facts. Leave no angle-bracket text in the spec.
 
-- [ ] **Step 2: CLAUDE.md**
+- [x] **Step 2: CLAUDE.md**
   - Test paragraph: "`core/src/iosTest` holds `IosDatabaseTest` (…)" becomes "`core/src/iosTest` holds `IosDatabaseTest` (…) and `IosBackupRoundTripTest` (`BackupManager` export + destructive/additive import through the backup JSON on the same kind of file DB)".
   - iOS paragraph, after the `LoggingStravaNotifier` mention: "(Strava on iOS is deferred, spec §6.25: connect/export do not work there yet.)"
   - Only if a Task 3 branch fired: one sentence in the iOS paragraph naming `ui/history/BackupPlatform.kt`, its `expect`s, and why (for example "iOS exports through the share sheet because FileKit's exporter left an empty file").
-- [ ] **Step 3: Full suites.** Run `./gradlew :core:jvmTest :core:iosSimulatorArm64Test :ui:testAndroidHostTest :ui:iosSimulatorArm64Test :androidApp:assembleDebug`, then `:core:connectedAndroidDeviceTest :ui:connectedAndroidDeviceTest` on the emulator (`BackupRoundTripTest` and `HistoryDeleteTest` must stay green, which matters most if Branch B changed `HistoryScreenContent`), then the Xcode build. All green. If the compose report was read after the instrumented tests, regenerate it first with `./gradlew :ui:compileAndroidMain --rerun-tasks`.
-- [ ] **Step 4: Mark every checkbox in this plan done**, mark each unused Branch "not needed" in one line under its heading, then commit:
+- [x] **Step 3: Full suites.** Run `./gradlew :core:jvmTest :core:iosSimulatorArm64Test :ui:testAndroidHostTest :ui:iosSimulatorArm64Test :androidApp:assembleDebug`, then `:core:connectedAndroidDeviceTest :ui:connectedAndroidDeviceTest` on the emulator (`BackupRoundTripTest` and `HistoryDeleteTest` must stay green, which matters most if Branch B changed `HistoryScreenContent`), then the Xcode build. All green. If the compose report was read after the instrumented tests, regenerate it first with `./gradlew :ui:compileAndroidMain --rerun-tasks`.
+- [x] **Step 4: Mark every checkbox in this plan done**, mark each unused Branch "not needed" in one line under its heading, then commit:
 
 ```bash
 jj commit -m "docs: 3c backup spec amendments and CLAUDE.md; mark the 3c backup plan complete

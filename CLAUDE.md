@@ -53,7 +53,9 @@ xcrun simctl spawn booted log stream --level debug --predicate 'subsystem == "io
 Pure-domain tests, the backtest and JVM migration-helper tests live in `core/src/jvmTest`;
 Room-backed tests (DAO, repository, replay, controller, legacy migrations) live in
 `core/src/androidDeviceTest`; `core/src/iosTest` holds `IosDatabaseTest` (container on a temp-dir
-file DB: `start()` seeds and hands out the resumable id, and the seed survives a reopen). Pure UI
+file DB: `start()` seeds and hands out the resumable id, and the seed survives a reopen) and
+`IosBackupRoundTripTest` (`BackupManager` export + destructive/additive import through the backup
+JSON on the same kind of file DB). Pure UI
 tests live in `ui/src/commonTest` (run by `testAndroidHostTest` and by `iosSimulatorArm64Test`);
 Compose UI tests written against the common `runComposeUiTest` API live in `ui/src/uiTest` — not a
 Kotlin source set itself (a source set reached from both the default-hierarchy test tree and
@@ -125,7 +127,8 @@ App, `AppDelegate` calling `IosApp.shared.start(bridge:)`, `ComposeView` hosting
 `ActivityKitPresenter`) whose `preBuildScripts` phase runs `:ui:embedAndSignAppleFrameworkForXcode`
 to produce the static `StochasticStrengthKit` framework that `:ui` builds. All iOS platform logic
 is Kotlin, in `:ui` `iosMain` (`io.github.fowles.stochastic_strength.ios`: `IosApp`,
-`IosUiPlatform`, `IosLocationProvider`, `KeychainTokenVault`, `LoggingStravaNotifier`,
+`IosUiPlatform`, `IosLocationProvider`, `KeychainTokenVault`, `LoggingStravaNotifier`
+(Strava on iOS is deferred, spec §6.25: connect/export do not work there yet.),
 `HealthWorkoutSession`, `HealthKitWorkout`, `WorkoutKeepAlive`, `Countdown`,
 `RestAlarmCollector`, `UserNotificationsRestAlarm`, `LiveActivity`, `StartupReconcile`) — Swift
 exists only where there is no ObjC API (`os.Logger`, ActivityKit, App Intents, the widget
