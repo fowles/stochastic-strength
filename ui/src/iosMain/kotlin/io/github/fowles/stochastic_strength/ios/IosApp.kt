@@ -9,6 +9,9 @@ import kotlin.concurrent.Volatile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import platform.Foundation.NSNotificationCenter
+import platform.Foundation.NSOperationQueue
+import platform.UIKit.UIApplicationDidBecomeActiveNotification
 import platform.UIKit.UIViewController
 import platform.UserNotifications.UNUserNotificationCenter
 
@@ -24,6 +27,9 @@ object IosApp {
 
     // UNUserNotificationCenter holds its delegate weakly; this reference keeps it alive.
     private val foregroundPolicy = ForegroundNotificationPolicy()
+
+    // NSNotificationCenter keeps block observers until removed; the app lives as long as this does.
+    private var becameActiveObserver: Any? = null
 
     /**
      * Nothing inside the `runBlocking` below may switch to `Dispatchers.Main`: the calling thread
@@ -51,6 +57,11 @@ object IosApp {
         // Before launch finishes, so a notification tap that launched the app still reaches it.
         UNUserNotificationCenter.currentNotificationCenter().delegate = foregroundPolicy
         val restAlarm = UserNotificationsRestAlarm(logger)
+        // Opening the app answers any rest-over waiting in Notification Center (including one a
+        // dead process left behind).
+        becameActiveObserver = NSNotificationCenter.defaultCenter.addObserverForName(
+            UIApplicationDidBecomeActiveNotification, null, NSOperationQueue.mainQueue,
+        ) { _ -> restAlarm.clearDelivered() }
         val h = HealthKitWorkout(logger).also { health = it }
         val bus = c.workoutSessionBus
         // Platform surfaces follow the bus on the main thread — outside runBlocking (see kdoc).

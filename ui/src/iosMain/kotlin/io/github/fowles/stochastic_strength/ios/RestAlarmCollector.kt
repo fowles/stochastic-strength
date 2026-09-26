@@ -10,6 +10,8 @@ internal const val REST_OVER_ID = "rest-over"
 interface RestAlarm {
     fun schedule(fireAtEpochMs: Long, body: String)
     fun cancel()
+    /** Removes a rest-over already delivered — once the user is in the app it has done its job. */
+    fun clearDelivered()
 }
 
 internal sealed interface RestAlarmStep {

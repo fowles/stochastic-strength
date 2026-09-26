@@ -39,6 +39,8 @@ class UserNotificationsRestAlarm(private val logger: Logger) : RestAlarm {
     // Pending only: a rest-over already delivered stays on screen as the alert it is.
     override fun cancel() = center.removePendingNotificationRequestsWithIdentifiers(listOf(REST_OVER_ID))
 
+    override fun clearDelivered() = center.removeDeliveredNotificationsWithIdentifiers(listOf(REST_OVER_ID))
+
     private companion object { const val TAG = "RestAlarm" }
 }
 
@@ -52,12 +54,16 @@ class ForegroundNotificationPolicy : NSObject(), UNUserNotificationCenterDelegat
         willPresentNotification: UNNotification,
         withCompletionHandler: (UNNotificationPresentationOptions) -> Unit,
     ) {
-        withCompletionHandler(
-            if (showsInForeground(willPresentNotification.request.identifier)) {
-                UNNotificationPresentationOptionBanner or UNNotificationPresentationOptionList or UNNotificationPresentationOptionSound
-            } else {
-                0uL
-            },
-        )
+        val identifier = willPresentNotification.request.identifier
+        if (showsInForeground(identifier)) {
+            withCompletionHandler(
+                UNNotificationPresentationOptionBanner or UNNotificationPresentationOptionList or UNNotificationPresentationOptionSound,
+            )
+        } else {
+            withCompletionHandler(0uL)
+            // Hidden, but still delivered: without this it lands in Notification Center for a rest
+            // the user watched run out in the app.
+            center.removeDeliveredNotificationsWithIdentifiers(listOf(identifier))
+        }
     }
 }
